@@ -16,7 +16,11 @@ export function createSvgDataUri(paths, color) {
 export const SVG_PATHS = {
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+  chevronLeft: '<path d="M15 5l-7 7 7 7"/>',
+  chevronRight: '<path d="M9 5l7 7-7 7"/>',
+  heart: '<path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/>',
+  heartPlus: '<path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10"/><path d="M18 14v6M15 17h6"/>',
 };
 
 /**
@@ -42,3 +46,12 @@ export const STAR_ICON = `data:image/svg+xml,${encodeURIComponent(
 )}`;
 
 export const EMPTY_ICON = getSvgIcon('search', '#000');
+export const CHEVRON_LEFT_ICON = getSvgIcon('chevronLeft', '#15252c');
+export const CHEVRON_RIGHT_ICON = getSvgIcon('chevronRight', '#15252c');
+export const HEART_ICON = getSvgIcon('heart', '#008557');
+export const HEART_PLUS_ICON = getSvgIcon('heartPlus', '#15252c');
+
+// Filled red heart for the active wishlist state.
+export const HEART_FILLED_ICON = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#e11d48" d="M12 21s-8-5.2-8-11.2A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg>',
+)}`;

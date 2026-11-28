@@ -8,7 +8,8 @@ import {
 } from '../../scripts/svg.js';
 import { loadCSS } from '../../scripts/aem.js';
 import { createPagination } from './pagination.js';
-import toNumber from './product-utils.js';
+import createBreadcrumb from '../../scripts/breadcrumb.js';
+import toNumber, { formatPrice, getSheetRows, normalizeValue } from '../../scripts/product-utils.js';
 import { createFilters, filterProducts } from './filters.js';
 
 const PRODUCT_TYPE = 'product';
@@ -66,53 +67,6 @@ function toBoolean(value, fallback = false) {
 }
 
 /**
- * Formats a price based on its currency.
- *
- * @param {*} value Price
- * @param {string} currency Currency code
- * @returns {string}
- */
-function formatPrice(
-  value,
-  currency = 'INR',
-) {
-  const price = toNumber(value);
-
-  try {
-    return new Intl.NumberFormat(
-      'en-IN',
-      {
-        style: 'currency',
-        currency,
-        maximumFractionDigits: 0,
-      },
-    ).format(price);
-  } catch (error) {
-    return `â‚¹${price.toLocaleString('en-IN')}`;
-  }
-}
-
-/**
- * Normalizes values for URL and data matching.
- *
- * Examples:
- *
- * Mobiles -> mobiles
- * Small Appliances -> small-appliances
- * Air Conditioners -> air-conditioners
- *
- * @param {*} value Value
- * @returns {string}
- */
-function normalizeValue(value) {
-  return String(value || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-/**
  * Creates a human-readable label from a slug.
  *
  * @param {string} value Slug
@@ -159,17 +113,19 @@ async function fetchProducts(url) {
     const json =
       await response.json();
 
-    if (!Array.isArray(json.data)) {
+    // Multi-sheet JSON nests rows under "products"; single-sheet JSON has them at the root.
+    const products = getSheetRows(json, 'products', true);
+
+    if (!products) {
       throw new Error(
         'Product response does not contain a data array.',
       );
     }
 
-    return json.data.filter(
+    return products.filter(
       (item) => (
-        normalizeValue(item.type)
-        === PRODUCT_TYPE
-        && item.enabled !== 'false'
+        (!item.type || normalizeValue(item.type) === PRODUCT_TYPE)
+        && !['false', 'no', '0'].includes(String(item.enabled ?? '').trim().toLowerCase())
       ),
     );
   } catch (error) {
@@ -368,8 +324,7 @@ function createProductLink(product) {
   const link =
     document.createElement('a');
 
-  // Build /{category}/p/{id} from category-url and id, e.g. /mobiles/p/PRD-001
-  let categorySlug = '';
+  let categorySlug = normalizeValue(product.category);
   const categoryUrl = product['category-url'];
 
   if (categoryUrl) {
@@ -377,14 +332,13 @@ function createProductLink(product) {
       const url = new URL(categoryUrl, window.location.origin);
       categorySlug = url.searchParams.get('category')
         || url.pathname.split('/').filter(Boolean).pop()
-        || '';
+        || categorySlug;
     } catch (e) {
-      categorySlug = '';
+      // Keep the slug derived from the category name.
     }
   }
-
   link.href = (categorySlug && product.id)
-    ? `/${categorySlug}/p/${encodeURIComponent(product.id)}`
+    ? `/product-detail?category=${encodeURIComponent(categorySlug)}&id=${encodeURIComponent(product.id)}`
     : (product['product-url'] || '#');
 
   return link;
@@ -1317,6 +1271,15 @@ export default async function decorate(block) {
   productList.append(productItems, pagination.element);
 
   right.append(
+    createBreadcrumb([
+      { label: 'Home', href: '/' },
+      ...(category
+        ? [
+          { label: 'Products', href: '/products' },
+          { label: heading.textContent },
+        ]
+        : [{ label: 'Products' }]),
+    ]),
     header,
     mobileActions,
   );

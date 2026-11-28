@@ -191,7 +191,7 @@
   margin: 0;
   color: var(--color-text, #15252c);
   font-size:
-    var(--heading-font-size-m, 1.5rem);
+    var(--heading-font-size-md, 1.5rem);
   font-weight: 700;
   line-height: 1.2;
 }
@@ -718,7 +718,7 @@
   color:
     var(--color-text, #15252c);
   font-size:
-    var(--heading-font-size-s, 1.25rem);
+    var(--heading-font-size-sm, 1.25rem);
 }
 
 .product-list .product-empty p {
@@ -831,7 +831,7 @@
 
   .product-list .product-header h1 {
     font-size:
-      var(--heading-font-size-s, 1.25rem);
+      var(--heading-font-size-sm, 1.25rem);
   }
 
   .product-list .product-items,
@@ -992,7 +992,7 @@
 
   .product-list .product-header h1 {
     font-size:
-      var(--heading-font-size-s, 1.125rem);
+      var(--heading-font-size-sm, 1.125rem);
   }
 
   .product-list .product-filter-chips {

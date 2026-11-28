@@ -1,6 +1,6 @@
 import { createButton } from '../button/button.js';
 import { CLOSE_ICON } from '../../scripts/svg.js';
-import toNumber from './product-utils.js';
+import toNumber from '../../scripts/product-utils.js';
 
 
 const PRICE_OPTIONS = [

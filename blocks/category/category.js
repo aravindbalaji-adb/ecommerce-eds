@@ -1,6 +1,53 @@
-import { createButton  } from "../button/button.js";
+import { createButton } from '../button/button.js';
 
-const CATEGORY_TYPE = "category";
+const SCROLL_TOLERANCE = 2;
+const MIN_SCROLL_AMOUNT = 200;
+const SCROLL_RATIO = 0.75;
+
+/**
+ * Converts a text value into a URL-safe slug.
+ * Small Appliances -> small-appliances
+ *
+ * @param {string} value Text value
+ * @returns {string}  
+ */
+function toSlug(value = '') {
+  return String(value)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+/**
+ * Checks whether a sheet value represents "true" (TRUE, true, 1, yes).
+ * A missing value is treated as enabled.
+ *
+ * @param {string|boolean|undefined} value Sheet value
+ * @returns {boolean}
+ */
+function isEnabled(value) {
+  if (value === undefined || value === null || value === '') {
+    return true;
+  }
+
+  return ['true', '1', 'yes'].includes(String(value).trim().toLowerCase());
+}
+
+/**
+ * Sorts categories by the numeric "sort-order" column.
+ *
+ * @param {Object} first Category
+ * @param {Object} second Category
+ * @returns {number}
+ */
+function compareBySortOrder(first, second) {
+  const firstOrder = Number(first['sort-order']);
+  const secondOrder = Number(second['sort-order']);
+
+  return (Number.isNaN(firstOrder) ? Infinity : firstOrder)
+    - (Number.isNaN(secondOrder) ? Infinity : secondOrder);
+}
 
 /**
  * Creates a category item using the existing Button structure.
@@ -11,52 +58,45 @@ const CATEGORY_TYPE = "category";
 function createCategoryItem(category) {
   const {
     id,
-    title = '',
-    'image-url': imageUrl = '',
+    name = '',
+    slug = '',
+    image = '',
+    link = '',
+    'image-alt': imageAlt = '',
   } = category;
 
-  if (!title && !imageUrl) {
+  const categoryName = String(name).trim();
+  const imageUrl = String(image).trim();
+
+  if (!categoryName && !imageUrl) {
     return null;
   }
 
+  const categoryUrl = String(link).trim()
+    || `/products?category=${toSlug(slug || categoryName)}`;
+
   const item = document.createElement('li');
+
   item.className = 'category-item';
 
-  /*
-   * Mobiles -> mobiles
-   * Small Appliances -> small-appliances
-   * Air Conditioners -> air-conditioners
-   */
-  const slug = title
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
-  const categoryUrl = `products?category=${slug}`;
-  /*
-   * Reuse complete custom Button component.
-   */
   const { wrapper, button } = createButton({
     href: categoryUrl,
-    title: title || 'Category',
-    label: title,
+    title: imageAlt || categoryName || 'Category',
+    label: categoryName,
     iconSrc: imageUrl,
     color: 'secondary',
     variant: 'text',
     size: 'md',
   });
 
-  if (id !== undefined && id !== null) {
+  if (id !== undefined && id !== null && id !== '') {
     const categoryId = String(id);
 
     item.dataset.categoryId = categoryId;
     button.dataset.categoryId = categoryId;
   }
 
-  /*
-   * Open category PLP in a new tab.
-   */
+  // Open the category listing page in a new tab.
   button.target = '_blank';
   button.rel = 'noopener noreferrer';
 
@@ -66,16 +106,10 @@ function createCategoryItem(category) {
 }
 
 /**
- * Creates previous/next navigation
- * using the existing Button structure.
+ * Creates the previous/next arrow SVG.
  *
  * @param {'previous'|'next'} direction Direction
- * @param {string} label Accessible label
- * @param {string} iconName Icon name
- * @returns {{
- *   wrapper: HTMLParagraphElement,
- *   button: HTMLAnchorElement
- * }}
+ * @returns {SVGSVGElement}
  */
 function createNavigationIcon(direction) {
   const namespace = 'http://www.w3.org/2000/svg';
@@ -86,22 +120,21 @@ function createNavigationIcon(direction) {
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
 
-  path.setAttribute(
-    'd',
-    direction === 'previous'
-      ? 'M15 18 9 12l6-6'
-      : 'm9 18 6-6-6-6',
-  );
+  path.setAttribute('d', direction === 'previous' ? 'M15 18 9 12l6-6' : 'm9 18 6-6-6-6');
 
   svg.append(path);
 
   return svg;
 }
 
+/**
+ * Creates a previous/next icon-only Button.
+ *
+ * @param {'previous'|'next'} direction Direction
+ * @param {string} label Accessible label
+ * @returns {{wrapper: HTMLParagraphElement, button: HTMLAnchorElement}}
+ */
 function createNavigationButton(direction, label) {
-  /*
-   * Reuse complete Button component.
-   */
   const { wrapper, button } = createButton({
     href: '#',
     title: label,
@@ -112,17 +145,9 @@ function createNavigationButton(direction, label) {
     iconOnly: true,
   });
 
-  /*
-   * Only Category-specific class.
-   */
   button.classList.add(direction);
 
-  /*
-   * Get the existing Button icon container.
-   *
-   * If createButton() didn't create .icon because
-   * no iconSrc was supplied, create only the slot.
-   */
+  // createButton() creates no .icon slot when iconSrc is not supplied.
   let icon = button.querySelector('.icon');
 
   if (!icon) {
@@ -132,27 +157,14 @@ function createNavigationButton(direction, label) {
     button.prepend(icon);
   }
 
-  /*
-   * Add Category's SVG arrow into the existing
-   * Button icon slot.
-   */
-  icon.replaceChildren(
-    createNavigationIcon(direction),
-  );
+  icon.replaceChildren(createNavigationIcon(direction));
+  icon.setAttribute('aria-hidden', 'true');
 
-  icon.setAttribute(
-    'aria-hidden',
-    'true',
-  );
-
-  return {
-    wrapper,
-    button,
-  };
+  return { wrapper, button };
 }
 
 /**
- * Fetches category data.
+ * Fetches enabled category data, ordered by "sort-order".
  *
  * @param {string} url JSON endpoint
  * @returns {Promise<Object[]>}
@@ -164,9 +176,7 @@ async function fetchCategories(url) {
 
   try {
     const response = await fetch(url, {
-      headers: {
-        Accept: "application/json",
-      },
+      headers: { Accept: 'application/json' },
     });
 
     if (!response.ok) {
@@ -179,27 +189,25 @@ async function fetchCategories(url) {
       return [];
     }
 
-    return json.data.filter(
-      (item) =>
-        typeof item.type === "string" &&
-        item.type.trim().toLowerCase() === CATEGORY_TYPE,
-    );
+    return json.data
+      .filter((item) => isEnabled(item.enabled))
+      .sort(compareBySortOrder);
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.error("Unable to load category data.", error);
+    console.error('Unable to load category data.', error);
 
     return [];
   }
 }
 
 /**
- * Gets JSON URL from authored block.
+ * Gets the JSON URL from the authored block.
  *
  * @param {HTMLElement} block Category block
  * @returns {string}
  */
 function getDataUrl(block) {
-  const link = block.querySelector("a[href]");
+  const link = block.querySelector('a[href]');
 
   if (link?.href) {
     return link.href;
@@ -215,18 +223,17 @@ function getDataUrl(block) {
  * @returns {boolean}
  */
 function hasOverflow(list) {
-  return list.scrollWidth > list.clientWidth + 2;
+  return list.scrollWidth > list.clientWidth + SCROLL_TOLERANCE;
 }
 
 /**
- * Sets disabled state on anchor-based Button.
+ * Sets the disabled state on an anchor-based Button.
  *
  * @param {HTMLAnchorElement} button Button
  * @param {boolean} disabled Disabled state
  */
 function setDisabled(button, disabled) {
-  button.setAttribute("aria-disabled", String(disabled));
-
+  button.setAttribute('aria-disabled', String(disabled));
   button.tabIndex = disabled ? -1 : 0;
 }
 
@@ -238,18 +245,12 @@ function setDisabled(button, disabled) {
  * @param {Object} next Next control
  */
 function updateNavigation(list, previous, next) {
-  const tolerance = 2;
-
   const maxScroll = Math.max(0, list.scrollWidth - list.clientWidth);
-
   const overflowing = hasOverflow(list);
-
-  const atStart = list.scrollLeft <= tolerance;
-
-  const atEnd = list.scrollLeft >= maxScroll - tolerance;
+  const atStart = list.scrollLeft <= SCROLL_TOLERANCE;
+  const atEnd = list.scrollLeft >= maxScroll - SCROLL_TOLERANCE;
 
   setDisabled(previous.button, !overflowing || atStart);
-
   setDisabled(next.button, !overflowing || atEnd);
 
   previous.wrapper.hidden = !overflowing;
@@ -257,37 +258,33 @@ function updateNavigation(list, previous, next) {
 }
 
 /**
- * Scrolls category list.
+ * Scrolls the category list.
  *
  * @param {HTMLElement} list Category list
  * @param {'previous'|'next'} direction Direction
  */
 function scrollCategories(list, direction) {
-  const scrollAmount = Math.max(200, list.clientWidth * 0.75);
-
-  const reducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
+  const scrollAmount = Math.max(MIN_SCROLL_AMOUNT, list.clientWidth * SCROLL_RATIO);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   list.scrollBy({
-    left: direction === "previous" ? -scrollAmount : scrollAmount,
-
-    behavior: reducedMotion ? "auto" : "smooth",
+    left: direction === 'previous' ? -scrollAmount : scrollAmount,
+    behavior: reducedMotion ? 'auto' : 'smooth',
   });
 }
 
 /**
- * Adds navigation action.
+ * Adds the scroll action to a navigation button.
  *
- * @param {HTMLAnchorElement} button
- * @param {HTMLElement} list
- * @param {'previous'|'next'} direction
+ * @param {HTMLAnchorElement} button Button
+ * @param {HTMLElement} list Category list
+ * @param {'previous'|'next'} direction Direction
  */
 function addNavigationAction(button, list, direction) {
-  button.addEventListener("click", (event) => {
+  button.addEventListener('click', (event) => {
     event.preventDefault();
 
-    if (button.getAttribute("aria-disabled") === "true") {
+    if (button.getAttribute('aria-disabled') === 'true') {
       return;
     }
 
@@ -296,20 +293,20 @@ function addNavigationAction(button, list, direction) {
 }
 
 /**
- * Renders empty state.
+ * Renders the empty state.
  *
- * @param {HTMLElement} block
+ * @param {HTMLElement} block Category block
  */
 function renderEmptyState(block) {
-  const message = document.createElement("p");
+  const message = document.createElement('p');
 
-  message.textContent = "No categories available.";
+  message.textContent = 'No categories available.';
 
   block.replaceChildren(message);
 }
 
 /**
- * Decorates Category block.
+ * Decorates the Category block.
  *
  * @param {HTMLElement} block Category block
  */
@@ -322,39 +319,24 @@ export default async function decorate(block) {
   }
 
   const categories = await fetchCategories(dataUrl);
-  console.log("categories: ", categories);
 
   if (!categories.length) {
     renderEmptyState(block);
     return;
   }
 
-  const wrapper = document.createElement("nav");
+  const navigation = document.createElement('nav');
 
-  wrapper.className = "category-wrapper";
+  navigation.className = 'category-wrapper';
+  navigation.setAttribute('aria-label', 'Product categories');
 
-  wrapper.setAttribute("aria-label", "Product categories");
+  const previous = createNavigationButton('previous', 'Previous categories');
+  const next = createNavigationButton('next', 'Next categories');
+  const list = document.createElement('ul');
 
-  /*
-   * Existing Button structure.
-   *
-   * Change these icon names only if your
-   * actual files have different names.
-   */
-  const previous = createNavigationButton(
-    "previous",
-    "Previous categories",
-    "previous",
-  );
-
-  const next = createNavigationButton("next", "Next categories", "next");
-
-  const list = document.createElement("ul");
-
-  list.className = "category-list";
+  list.className = 'category-list';
 
   categories.forEach((category) => {
-    console.log("category: ", category);
     const item = createCategoryItem(category);
 
     if (item) {
@@ -367,45 +349,28 @@ export default async function decorate(block) {
     return;
   }
 
-  addNavigationAction(previous.button, list, "previous");
+  addNavigationAction(previous.button, list, 'previous');
+  addNavigationAction(next.button, list, 'next');
 
-  addNavigationAction(next.button, list, "next");
-
-  wrapper.append(previous.wrapper, list, next.wrapper);
-
-  block.replaceChildren(wrapper);
+  navigation.append(previous.wrapper, list, next.wrapper);
+  block.replaceChildren(navigation);
 
   let animationFrame;
 
   const update = () => {
-    updateNavigation(list, previous, next);
+    window.cancelAnimationFrame(animationFrame);
+    animationFrame = window.requestAnimationFrame(() => {
+      updateNavigation(list, previous, next);
+    });
   };
 
-  list.addEventListener(
-    "scroll",
-    () => {
-      window.cancelAnimationFrame(animationFrame);
+  list.addEventListener('scroll', update, { passive: true });
 
-      animationFrame = window.requestAnimationFrame(update);
-    },
-    {
-      passive: true,
-    },
-  );
-
-  if ("ResizeObserver" in window) {
-    const resizeObserver = new ResizeObserver(() => {
-      window.cancelAnimationFrame(animationFrame);
-
-      animationFrame = window.requestAnimationFrame(update);
-    });
-
-    resizeObserver.observe(wrapper);
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(update).observe(navigation);
   } else {
-    window.addEventListener("resize", update, {
-      passive: true,
-    });
+    window.addEventListener('resize', update, { passive: true });
   }
 
-  window.requestAnimationFrame(update);
+  update();
 }
