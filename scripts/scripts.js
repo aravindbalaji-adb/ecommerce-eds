@@ -12,6 +12,10 @@ import {
   buildBlock,
 } from './aem.js';
 
+import decorateSEO from './seo.js';
+
+decorateSEO();
+
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
     createHTML: (s) => s, // avoid stack overflow
