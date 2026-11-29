@@ -46,30 +46,35 @@ function addCanonical(url) {
     canonical.href = url;
 }
 
+ 
 function addStructuredData(title, description, url) {
-    if (!url) return;
+  if (!url) return;
 
-    const schema = {
-        '@context': 'https://schema.org',
-        '@type': 'WebSite',
-        name: 'SmartShop',
-        url,
-        description,
-    };
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'SmartShop',
+    url,
+    description,
+  };
 
-    let script = document.querySelector(
-        'script[data-smartshop-schema]',
-    );
+  let script = document.querySelector(
+    'script[data-smartshop-schema]',
+  );
 
-    if (!script) {
-        script = document.createElement('script');
-        script.type = 'application/ld+json';
-        script.dataset.smartshopSchema = 'true';
-        document.head.append(script);
-    }
+  if (!script) {
+    script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.dataset.smartshopSchema = 'true';
+    document.head.append(script);
+  }
 
-    script.textContent = JSON.stringify(schema);
+  // Trusted Types compatible text insertion
+  script.replaceChildren(
+    document.createTextNode(JSON.stringify(schema)),
+  );
 }
+
 
 export default function decorateSEO() {
     const title = document.title || 'SmartShop';
