@@ -47,7 +47,7 @@ function addCanonical(url) {
 }
 
  
-function addStructuredData(title, description, url) {
+ function addStructuredData(title, description, url) {
   if (!url) return;
 
   const schema = {
@@ -69,7 +69,6 @@ function addStructuredData(title, description, url) {
     document.head.append(script);
   }
 
-  // Trusted Types compatible text insertion
   script.replaceChildren(
     document.createTextNode(JSON.stringify(schema)),
   );
