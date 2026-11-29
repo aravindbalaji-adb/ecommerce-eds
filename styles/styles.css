@@ -9,6 +9,19 @@
 
 @import url("../blocks/button/button.css");
 @import url("../design-system/components/form-controls.css");
+@import url("../design-system/components/toast.css");
+
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
 
 
 

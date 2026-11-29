@@ -2,6 +2,7 @@ import { createButton } from '../button/button.js';
 import {
   CHEVRON_RIGHT_ICON, HEART_FILLED_ICON, HEART_PLUS_ICON, STAR_ICON,
 } from '../../scripts/svg.js';
+import { buyNow } from '../../scripts/cart-state.js';
 import createBreadcrumb from '../../scripts/breadcrumb.js';
 import toNumber, { formatPrice, getSheetRows, normalizeValue } from '../../scripts/product-utils.js';
 import { isFavorite, setFavorite } from '../../scripts/user-store.js';
@@ -260,7 +261,7 @@ function createPricing(product) {
   return pricing;
 }
 
-function createWishlistButton(product) {
+function createWishlistButton(product, category) {
   const { wrapper, button } = createButton({
     href: '#',
     title: 'Add to wishlist',
@@ -271,7 +272,7 @@ function createWishlistButton(product) {
     variant: 'outlined',
     size: 'md',
   });
-
+ 
   const setPressed = (pressed) => {
     button.setAttribute('aria-pressed', String(pressed));
     button.title = pressed ? 'Remove from wishlist' : 'Add to wishlist';
@@ -292,7 +293,19 @@ function createWishlistButton(product) {
     const pressed = button.getAttribute('aria-pressed') !== 'true';
 
     setPressed(pressed);
-    setFavorite({ id: product.id, title: product.title }, pressed);
+    setFavorite({
+      id: product.id,
+      title: product.title,
+      color: product.color || '',
+      brand: product.brand || '',
+      subtitle: product.subtitle || '',
+      price: product.price || '',
+      'original-price': product['original-price'] || '',
+      discount: product.discount || '',
+      currency: product.currency || 'INR',
+      image: String(product['image-url'] || '').trim(),
+      category,
+    }, pressed);
   });
 
   return wrapper;
@@ -325,17 +338,23 @@ function createActions(product, inStock) {
     buy.setAttribute('aria-disabled', 'true');
   }
 
-  [[cart, 'product:add-to-cart'], [buy, 'product:buy-now']].forEach(([button, eventName]) => {
-    button.addEventListener('click', (event) => {
-      event.preventDefault();
+  cart.addEventListener('click', (event) => {
+    event.preventDefault();
+    if (inStock) {
+      window.location.href = `/cart?add=${encodeURIComponent(product.id)}&qty=1`;
+    }
+  });
 
-      if (inStock) {
-        button.dispatchEvent(new CustomEvent(eventName, {
-          bubbles: true,
-          detail: { id: product.id },
-        }));
-      }
-    });
+  buy.addEventListener('click', (event) => {
+    event.preventDefault();
+    if (inStock) {
+      buyNow({
+        id: String(product.id),
+        name: product.title,
+        price: toNumber(product.price),
+      });
+      window.location.href = '/checkout';
+    }
   });
 
   actions.append(cartWrapper, buyWrapper);
@@ -476,17 +495,12 @@ export default async function decorate(block) {
     || block.textContent.trim()
     || DEFAULT_JSON_URL;
 
-  async function render({ keepContent = false } = {}) {
+  async function render() {
     const params = new URLSearchParams(window.location.search);
     const id = String(params.get('id') || '').trim();
     const category = normalizeValue(params.get('category'));
 
     block.setAttribute('aria-busy', 'true');
-
-    // Keep the current content on screen while a new variant loads to avoid a blank flash.
-    if (!keepContent) {
-      block.replaceChildren();
-    }
 
     if (!id) {
       renderMessage(block, 'Product not found', 'No product was selected.');
@@ -514,7 +528,7 @@ export default async function decorate(block) {
         createGallery(
           getImages(product),
           product['image-alt'] || product.title,
-          createWishlistButton(product),
+          createWishlistButton(product, productCategory),
         ),
         createInfo(product, highlights, variants, productCategory),
       );
@@ -530,10 +544,10 @@ export default async function decorate(block) {
 
   navigateToVariant = (url) => {
     window.history.pushState({}, '', url);
-    render({ keepContent: true });
+    render();
   };
 
-  window.addEventListener('popstate', () => render({ keepContent: true }));
+  window.addEventListener('popstate', () => render());
 
   await render();
 }

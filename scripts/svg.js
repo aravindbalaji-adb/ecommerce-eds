@@ -21,6 +21,9 @@ export const SVG_PATHS = {
   heart: '<path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/>',
   heartPlus: '<path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10"/><path d="M18 14v6M15 17h6"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+  cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/>',
 };
 
 /**
@@ -50,6 +53,7 @@ export const CHEVRON_LEFT_ICON = getSvgIcon('chevronLeft', '#15252c');
 export const CHEVRON_RIGHT_ICON = getSvgIcon('chevronRight', '#15252c');
 export const HEART_ICON = getSvgIcon('heart', '#008557');
 export const HEART_PLUS_ICON = getSvgIcon('heartPlus', '#15252c');
+export const TRASH_ICON = getSvgIcon('trash', '#15252c');
 
 // Filled red heart for the active wishlist state.
 export const HEART_FILLED_ICON = `data:image/svg+xml,${encodeURIComponent(

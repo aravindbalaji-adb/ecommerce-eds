@@ -9,7 +9,6 @@
 .product-detail .product-detail-layout {
   display: grid;
   width: 100%;
-  max-width: 80rem;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   align-items: start;
   gap: var(--space-6) var(--product-detail-gap);

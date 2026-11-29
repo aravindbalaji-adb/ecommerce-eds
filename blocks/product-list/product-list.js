@@ -636,18 +636,7 @@ function createProductCard(product) {
     content.append(title);
   }
 
-  if (product.subtitle) {
-    const subtitle =
-      document.createElement('p');
-
-    subtitle.className =
-      'product-card-subtitle';
-
-    subtitle.textContent =
-      product.subtitle;
-
-    content.append(subtitle);
-  }
+ 
 
   const pricing =
     createPricing(product);

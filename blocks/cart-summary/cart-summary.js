@@ -1,0 +1,76 @@
+import { createButton } from '../button/button.js';
+import { formatCurrency, getTotals, onCartChange } from '../../scripts/cart-state.js';
+
+const DEFAULT_CONFIG = {
+  title: 'Order Summary',
+  'subtotal-label': 'Subtotal',
+  'shipping-label': 'Shipping',
+  'total-label': 'Total',
+  'checkout-label': 'Proceed to Buy',
+  'checkout-url': '/checkout',
+};
+
+function readConfig(block) {
+  const config = { ...DEFAULT_CONFIG };
+  block.querySelectorAll(':scope > div').forEach((row) => {
+    const [key, value] = [...row.children].map((cell) => cell.textContent.trim());
+    if (key && value) config[key.toLowerCase()] = value;
+  });
+  return config;
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+export default function decorate(block) {
+  const config = readConfig(block);
+  block.textContent = '';
+  block.setAttribute('role', 'complementary');
+  block.setAttribute('aria-labelledby', 'cart-summary-heading');
+
+  const heading = el('h2', 'cart-summary-heading', config.title);
+  heading.id = 'cart-summary-heading';
+
+  const rows = el('dl', 'cart-summary-rows');
+  rows.setAttribute('aria-live', 'polite');
+  const row = (label, className) => {
+    const wrap = el('div', `cart-summary-row ${className}`);
+    const value = el('dd');
+    wrap.append(el('dt', '', label), value);
+    rows.append(wrap);
+    return value;
+  };
+  const subtotalValue = row(config['subtotal-label'], '');
+  const shippingValue = row(config['shipping-label'], '');
+  const totalValue = row(config['total-label'], 'cart-summary-total');
+
+  const { wrapper: checkoutWrapper, button: checkout } = createButton({
+    href: config['checkout-url'],
+    label: config['checkout-label'],
+    color: 'success',
+    variant: 'contained',
+    size: 'md',
+    fullWidth: true,
+  });
+
+  function update() {
+    const { count, subtotal } = getTotals();
+    subtotalValue.textContent = formatCurrency(subtotal);
+    shippingValue.textContent = 'Free';
+    totalValue.textContent = formatCurrency(subtotal);
+    if (count === 0) checkout.setAttribute('aria-disabled', 'true');
+    else checkout.removeAttribute('aria-disabled');
+  }
+
+  checkout.addEventListener('click', (event) => {
+    if (checkout.getAttribute('aria-disabled') === 'true') event.preventDefault();
+  });
+
+  block.append(heading, rows, checkoutWrapper);
+  onCartChange(update);
+  update();
+}
