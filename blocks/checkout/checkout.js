@@ -7,6 +7,7 @@ import showToast from '../../scripts/toast.js';
 const SCAN_PAY_ENABLED = false;
 const ACCOUNT_URL = '/account?type=overview';
 const ORDER_REDIRECT_DELAY = 1500;
+const TAX_RATE = 0.18;
 
 // Address comes from the single `user` entry; the default is seeded on first visit.
 function getAddress() {
@@ -17,7 +18,6 @@ function getAddress() {
 
 const DEFAULT_CONFIG = {
   title: 'Checkout Summary',
-  'tax-rate': '18',
   'address-title': 'Delivery Address',
   'payment-title': 'Select Payment Method',
   'scan-pay-label': 'Scan & Pay',
@@ -159,7 +159,7 @@ function createSummary(config, items) {
   aside.setAttribute('aria-labelledby', heading.id);
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const tax = Math.round(subtotal * (parseFloat(config['tax-rate']) || 0) / 100);
+  const tax = Math.round(subtotal * TAX_RATE);
 
   const list = el('ul', 'checkout-order-items');
   items.forEach((item) => {

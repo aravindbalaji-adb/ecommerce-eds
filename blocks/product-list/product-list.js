@@ -8,8 +8,14 @@ import {
 } from '../../scripts/svg.js';
 import { loadCSS } from '../../scripts/aem.js';
 import { createPagination } from './pagination.js';
-import createBreadcrumb from '../../scripts/breadcrumb.js';
-import toNumber, { formatPrice, getSheetRows, normalizeValue } from '../../scripts/product-utils.js';
+import { createProductListBreadcrumb } from '../../scripts/breadcrumb-trails.js';
+import { getProductUrl, getRouteParam } from '../../scripts/routes.js';
+import toNumber, {
+  formatPrice,
+  getSheetRows,
+  normalizeValue,
+  toAmount,
+} from '../../scripts/product-utils.js';
 import { createFilters, filterProducts } from './filters.js';
 
 const PRODUCT_TYPE = 'product';
@@ -84,7 +90,48 @@ function formatLabel(value) {
 }
 
 /**
- * Fetches product JSON.
+ * Expands each product into one item per enabled variant, combining product
+ * details with the variant's colour, image, price, stock and SKU.
+ * Products without variants are kept as a single item.
+ *
+ * @param {Object[]} products Products
+ * @param {Object[]} variants Product variants
+ * @returns {Object[]}
+ */
+function expandVariants(products, variants) {
+  return products.flatMap((product) => {
+    const productId = String(product['product-id'] || '');
+    const ownVariants = variants.filter((variant) => (
+      String(variant['product-id'] || '') === productId
+      && !['false', 'no', '0'].includes(String(variant.enabled ?? '').trim().toLowerCase())
+    ));
+
+    if (!ownVariants.length) {
+      return [product];
+    }
+
+    return ownVariants.map((variant) => {
+      const price = toAmount(variant.price);
+      const originalPrice = toAmount(variant['original-price']);
+
+      return {
+        ...product,
+        id: String(variant.sku || productId),
+        sku: variant.sku,
+        color: variant.color,
+        title: variant.color ? `${product.title} (${variant.color})` : product.title,
+        'image-url': variant['image-url'] || product['image-url'],
+        price,
+        'original-price': originalPrice > price ? originalPrice : '',
+        discount: toAmount(variant['discount-percent']) || product.discount,
+        'stock-status': variant['stock-status'],
+      };
+    });
+  });
+}
+
+/**
+ * Fetches products and their variants, returning one item per variant.
  *
  * @param {string} url JSON endpoint
  * @returns {Promise<Object[]>}
@@ -122,11 +169,16 @@ async function fetchProducts(url) {
       );
     }
 
-    return products.filter(
-      (item) => (
-        (!item.type || normalizeValue(item.type) === PRODUCT_TYPE)
-        && !['false', 'no', '0'].includes(String(item.enabled ?? '').trim().toLowerCase())
+    const variants = getSheetRows(json, 'product-variants') || [];
+
+    return expandVariants(
+      products.filter(
+        (item) => (
+          (!item.type || normalizeValue(item.type) === PRODUCT_TYPE)
+          && !['false', 'no', '0'].includes(String(item.enabled ?? '').trim().toLowerCase())
+        ),
       ),
+      variants,
     );
   } catch (error) {
     // eslint-disable-next-line no-console
@@ -136,6 +188,39 @@ async function fetchProducts(url) {
     );
 
     return [];
+  }
+}
+
+/**
+ * Finds a category page in the query index.
+ * Returns `true` when the page is indexed, `false` when it is not,
+ * or `null` when the index cannot be loaded.
+ *
+ * @param {string} slug Category slug from the URL
+ * @returns {Promise<boolean|null>}
+ */
+//Indexing Filter
+async function findCategoryPage(slug) {
+  try {
+    const response = await fetch('/query-index.json', {
+      headers: {
+        Accept: 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const { data = [] } = await response.json();
+    const categoryPath = `/category/${slug}`;
+
+    return data.some((entry) => entry.path === categoryPath);
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('Unable to load query index.', error);
+
+    return null;
   }
 }
 
@@ -150,6 +235,7 @@ async function fetchProducts(url) {
  *
  * The page URL category has priority:
  *
+ * /category/mobiles
  * /products?category=mobiles
  *
  * @param {HTMLElement} block Product List block
@@ -182,7 +268,7 @@ function getBlockConfig(block) {
 
   const queryCategory =
     normalizeValue(
-      searchParams.get('category'),
+      getRouteParam('/category') || searchParams.get('category'),
     );
 
   return {
@@ -337,9 +423,14 @@ function createProductLink(product) {
       // Keep the slug derived from the category name.
     }
   }
-  link.href = (categorySlug && product.id)
-    ? `/product-detail?category=${encodeURIComponent(categorySlug)}&id=${encodeURIComponent(product.id)}`
-    : (product['product-url'] || '#');
+
+  const url = new URL(getProductUrl(product.slug), window.location.origin);
+
+  if (product.sku) {
+    url.searchParams.set('sku', product.sku);
+  }
+
+  link.href = `${url.pathname}${url.search}`;
 
   return link;
 }
@@ -636,7 +727,7 @@ function createProductCard(product) {
     content.append(title);
   }
 
- 
+
 
   const pricing =
     createPricing(product);
@@ -646,7 +737,9 @@ function createProductCard(product) {
   }
 
   if (
-    product['in-stock'] === 'false'
+    ['out of stock', 'false', 'no', '0'].includes(
+      String(product['stock-status'] || '').trim().toLowerCase(),
+    )
   ) {
     const stock =
       document.createElement('p');
@@ -1052,9 +1145,9 @@ function renderBlockError(
  * Supports:
  *
  * /products
- * /products?category=mobiles
- * /products?category=laptops
- * /products?category=small-appliances
+ * /category/mobiles
+ * /category/laptops
+ * /category/small-appliances
  *
  * @param {HTMLElement} block Product List block
  */
@@ -1073,10 +1166,23 @@ export default async function decorate(block) {
     return;
   }
 
+  const routeCategory = normalizeValue(getRouteParam('/category'));
+  const isCategoryIndexed = routeCategory
+    ? await findCategoryPage(routeCategory)
+    : null;
+
+  if (isCategoryIndexed === false) {
+    renderBlockError(
+      block,
+      `Category not found: ${formatLabel(routeCategory)}.`,
+    );
+
+    return;
+  }
+
   const allProducts =
     await fetchProducts(jsonUrl);
 
-  console.log("allProducts: ", allProducts);
   if (!allProducts.length) {
     renderBlockError(
       block,
@@ -1260,15 +1366,7 @@ export default async function decorate(block) {
   productList.append(productItems, pagination.element);
 
   right.append(
-    createBreadcrumb([
-      { label: 'Home', href: '/' },
-      ...(category
-        ? [
-          { label: 'Products', href: '/products' },
-          { label: heading.textContent },
-        ]
-        : [{ label: 'Products' }]),
-    ]),
+    createProductListBreadcrumb(category, heading.textContent),
     header,
     mobileActions,
   );

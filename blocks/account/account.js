@@ -1,5 +1,6 @@
 import { createButton } from '../button/button.js';
 import { formatCurrency } from '../../scripts/cart-state.js';
+import { getCategoryUrl, getProductUrl } from '../../scripts/routes.js';
 import { getUser } from '../../scripts/user-store.js';
 import { formatPrice } from '../../scripts/product-utils.js';
 import { PRODUCT_FALLBACK_IMAGE } from '../../scripts/svg.js';
@@ -196,11 +197,14 @@ function createFavouriteFallback() {
 
 function createFavouriteCard(product) {
   const item = el('li', 'account-favourite-card');
-  const params = new URLSearchParams({ id: product.id });
-  if (product.category) params.set('category', product.category);
 
   const link = el('a', 'account-favourite-link');
-  link.href = `/product-detail?${params.toString()}`;
+  // Favourites saved before slugs were stored fall back to their category page.
+  if (product.slug) {
+    link.href = getProductUrl(product.slug);
+  } else if (product.category) {
+    link.href = getCategoryUrl(product.category);
+  }
 
   const media = el('div', 'account-favourite-media');
   if (product.image) {

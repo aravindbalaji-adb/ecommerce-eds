@@ -1,4 +1,5 @@
 import { createButton } from '../button/button.js';
+import { getCategoryUrl } from '../../scripts/routes.js';
 
 const SCROLL_TOLERANCE = 2;
 const MIN_SCROLL_AMOUNT = 200;
@@ -73,7 +74,7 @@ function createCategoryItem(category) {
   }
 
   const categoryUrl = String(link).trim()
-    || `/products?category=${toSlug(slug || categoryName)}`;
+    || getCategoryUrl(toSlug(slug || categoryName));
 
   const item = document.createElement('li');
 

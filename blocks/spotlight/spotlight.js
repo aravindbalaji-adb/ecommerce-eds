@@ -1,3 +1,5 @@
+import { getProductUrl } from '../../scripts/routes.js';
+
 export default async function decorate(block) {
   const jsonLink = block.querySelector('a');
   const jsonUrl = jsonLink?.href;
@@ -49,7 +51,7 @@ export default async function decorate(block) {
 
       const item = document.createElement('a');
       item.className = 'spotlight-item';
-      item.href = `/products/${encodeURIComponent(productId)}`;
+      item.href = getProductUrl(productId);
 
       item.setAttribute(
         'aria-label',

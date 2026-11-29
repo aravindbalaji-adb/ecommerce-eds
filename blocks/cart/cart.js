@@ -3,7 +3,7 @@ import { TRASH_ICON } from '../../scripts/svg.js';
 import {
   formatCurrency, readStoredCart, setCartItems,
 } from '../../scripts/cart-state.js';
-import { getSheetRows } from '../../scripts/product-utils.js';
+import { getSheetRows, normalizeValue, toAmount } from '../../scripts/product-utils.js';
 
 const DEFAULT_CONFIG = {
   'empty-message': 'Your cart is empty.',
@@ -16,11 +16,6 @@ function el(tag, className, text) {
   if (className) node.className = className;
   if (text) node.textContent = text;
   return node;
-}
-
-function toAmount(value) {
-  const amount = parseFloat(String(value ?? '').replace(/[^\d.]/g, ''));
-  return Number.isNaN(amount) ? 0 : amount;
 }
 
 // Authored as key | value rows
@@ -60,38 +55,67 @@ function applyQueryParams(stored) {
   return stored;
 }
 
-async function fetchProducts(url) {
-  if (!url) return [];
+async function fetchCatalog(url) {
+  if (!url) return { products: [], variants: [] };
   try {
     const response = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!response.ok) return [];
-    return getSheetRows(await response.json(), 'products', true) || [];
+    if (!response.ok) return { products: [], variants: [] };
+    const json = await response.json();
+    return {
+      products: getSheetRows(json, 'products', true) || [],
+      variants: getSheetRows(json, 'product-variants') || [],
+    };
   } catch (error) {
-    return [];
+    return { products: [], variants: [] };
   }
 }
 
+// Cart ids are variant SKUs (e.g. SAM-S25U-BLU-256); the variant supplies colour, price, image and stock.
 async function loadItems(productsUrl, fallbackImage = '') {
   const stored = applyQueryParams(readStoredCart());
   if (!stored.length) return [];
 
-  const products = await fetchProducts(productsUrl);
+  const { products, variants } = await fetchCatalog(productsUrl);
   return stored.map((entry) => {
-    const product = products.find((row) => String(row.id).trim() === String(entry.id));
-    if (!product) return null;
+    const id = String(entry.id);
+    const variant = variants.find((row) => String(row.sku).trim() === id) || null;
+    const productId = variant ? String(variant['product-id']).trim() : id;
+    const product = products.find((row) => String(row['product-id']).trim() === productId);
+    // Keep unresolved entries: dropping them here would persist an empty cart and erase them.
+    if (!product) {
+      return {
+        id,
+        name: id,
+        image: fallbackImage,
+        price: 0,
+        mrp: 0,
+        stock: '',
+        delivery: '',
+        attributes: [],
+        quantity: entry.quantity,
+        selected: entry.selected !== false,
+      };
+    }
+
+    const source = variant || product;
+    const inStock = variant
+      ? normalizeValue(variant['stock-status']) === 'in-stock'
+      : String(product['in-stock']).toLowerCase() !== 'false';
     return {
-      id: String(entry.id),
+      id,
       name: product.title,
-      image: product['image-url'] || fallbackImage,
-      price: toAmount(product.price),
-      mrp: toAmount(product['original-price']),
-      stock: String(product['in-stock']).toLowerCase() === 'false' ? '' : 'In stock',
+      image: source['image-url'] || fallbackImage,
+      price: toAmount(source.price),
+      mrp: toAmount(source['original-price']),
+      stock: inStock ? 'In stock' : '',
       delivery: '',
-      attributes: [],
+      attributes: variant
+        ? [['Colour', variant.color], ['Storage', variant.storage]].filter(([, value]) => value)
+        : [],
       quantity: entry.quantity,
       selected: entry.selected !== false,
     };
-  }).filter(Boolean);
+  });
 }
 
 

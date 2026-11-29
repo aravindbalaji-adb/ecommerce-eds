@@ -14,6 +14,18 @@ export default function toNumber(value, fallback = 0) {
 }
 
 /**
+ * Parses a price string such as "₹85,000" into a number. Returns 0 when there is no number.
+ *
+ * @param {*} value Price
+ * @returns {number}
+ */
+export function toAmount(value) {
+  const amount = parseFloat(String(value ?? '').replace(/[^\d.]/g, ''));
+
+  return Number.isNaN(amount) ? 0 : amount;
+}
+
+/**
  * Formats a price based on its currency.
  *
  * @param {*} value Price
@@ -21,7 +33,7 @@ export default function toNumber(value, fallback = 0) {
  * @returns {string}
  */
 export function formatPrice(value, currency = 'INR') {
-  const price = toNumber(value);
+  const price = toAmount(value);
 
   try {
     return new Intl.NumberFormat('en-IN', {
@@ -51,7 +63,7 @@ export function normalizeValue(value) {
 /**
  * Gets rows from a spreadsheet JSON response.
  *
- * Supports multi-sheet JSON ({ products: { data }, 'product-highlights': { data } },
+ * Supports multi-sheet JSON ({ products: { data }, 'product-additional': { data } },
  * with or without the "shared-" prefix) and single-sheet JSON ({ data }).
  *
  * @param {Object} json Parsed response

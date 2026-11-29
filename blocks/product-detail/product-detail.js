@@ -3,16 +3,22 @@ import {
   CHEVRON_RIGHT_ICON, HEART_FILLED_ICON, HEART_PLUS_ICON, STAR_ICON,
 } from '../../scripts/svg.js';
 import { buyNow } from '../../scripts/cart-state.js';
-import createBreadcrumb from '../../scripts/breadcrumb.js';
-import toNumber, { formatPrice, getSheetRows, normalizeValue } from '../../scripts/product-utils.js';
+import { createProductDetailBreadcrumb } from '../../scripts/breadcrumb-trails.js';
+import { getRouteParam } from '../../scripts/routes.js';
+import toNumber, {
+  formatPrice, getSheetRows, normalizeValue, toAmount,
+} from '../../scripts/product-utils.js';
 import { isFavorite, setFavorite } from '../../scripts/user-store.js';
 import createGallery from './gallery.js';
 
 const DEFAULT_JSON_URL = '/products.json';
-// Set by decorate() so colour changes re-render in place instead of reloading the page.
-let navigateToVariant = null;
 
-const HIGHLIGHTS_SHEET = 'product-highlights';
+const PRODUCT_SHEET = 'products';
+const VARIANT_SHEET = 'product-variants';
+const HIGHLIGHTS_SHEET = 'product-additional';
+const SLUG_ALIASES = {
+  'samsung-galaxy-s25-ultra-5g': 'samsung-galaxy-s25-ultra',
+};
 const GALLERY_KEYS = [1, 2, 3, 4, 5, 6].map((number) => `gallery-image-${number}`);
 
 function createElement(tag, className, text) {
@@ -30,6 +36,10 @@ function createElement(tag, className, text) {
 }
 
 function getCategorySlug(product) {
+  if (!product['category-url']) {
+    return normalizeValue(product.category);
+  }
+
   try {
     const url = new URL(product['category-url'], window.location.origin);
 
@@ -40,14 +50,6 @@ function getCategorySlug(product) {
   } catch (error) {
     return normalizeValue(product.category);
   }
-}
-
-function formatLabel(slug) {
-  return slug
-    .split('-')
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
 }
 
 function isEnabled(value) {
@@ -83,10 +85,10 @@ async function fetchHighlightRows(jsonUrl, json) {
   }
 }
 
-function getHighlights(rows, productId) {
+function getHighlights(rows, ids) {
   return rows
     .filter((row) => (
-      String(row['product-id']).trim() === productId
+      ids.includes(String(row['product-id']).trim())
       && isEnabled(row.enabled)
       && String(row.value || '').trim()
     ))
@@ -100,44 +102,86 @@ function getHighlights(rows, productId) {
     }));
 }
 
-async function fetchProduct(jsonUrl, id, category) {
+/**
+ * Finds a product by slug (/product/<slug>) or product-id. A variant SKU
+ * (used by the cart and wishlist) also resolves, with that colour preselected.
+ */
+function findProduct(products, variants, key) {
+  const value = String(key || '').trim();
+
+  if (!value) {
+    return null;
+  }
+
+  const slug = normalizeValue(SLUG_ALIASES[normalizeValue(value)] || value);
+  const product = products.find((row) => normalizeValue(row.slug) === slug)
+    || products.find((row) => String(row['product-id']).trim() === value);
+
+  if (product) {
+    return { product, sku: '' };
+  }
+
+  const variant = variants.find((row) => String(row.sku).trim() === value);
+  const parent = variant && products.find((row) => (
+    String(row['product-id']).trim() === String(variant['product-id']).trim()
+  ));
+
+  return parent ? { product: parent, sku: value } : null;
+}
+
+function pickVariant(variants, sku) {
+  return variants.find((row) => sku && String(row.sku).trim() === sku)
+    || variants.find((row) => normalizeValue(row['is-default']) === 'true')
+    || variants[0];
+}
+
+async function fetchProduct(jsonUrl, key) {
   const json = await fetchJson(jsonUrl);
   // Multi-sheet JSON nests rows under the sheet name; single-sheet JSON has them at the root.
-  const rows = getSheetRows(json, 'products', true);
+  const products = getSheetRows(json, PRODUCT_SHEET, true);
 
-  if (!rows) {
-    throw new Error('Product response does not contain a data array.');
+  if (!products) {
+    throw new Error('Product response does not contain a products sheet.');
   }
 
-  const matches = rows.filter((item) => (
-    (!item.type || normalizeValue(item.type) === 'product')
-    && isEnabled(item.enabled)
-    && String(item.id).trim() === id
-  ));
-  const product = matches.find((item) => getCategorySlug(item) === category) || matches[0] || null;
+  const variants = (getSheetRows(json, VARIANT_SHEET) || []).filter((row) => isEnabled(row.enabled));
+  const match = findProduct(
+    products.filter((row) => isEnabled(row.enabled)),
+    variants,
+    key,
+  );
 
-  if (!product) {
-    return { product: null, highlights: [], variants: [] };
+  if (!match) {
+    return null;
   }
 
-  // Products sharing a slug are colour variants of the same model.
-  const slug = normalizeValue(product.slug);
-  const variants = slug
-    ? rows.filter((item) => (
-      (!item.type || normalizeValue(item.type) === 'product')
-      && isEnabled(item.enabled)
-      && normalizeValue(item.slug) === slug
-    ))
-    : [];
+  const productId = String(match.product['product-id']).trim();
+  const productVariants = variants.filter((row) => String(row['product-id']).trim() === productId);
+  const highlightIds = [productId, ...productVariants.map((row) => String(row['variant-id'] || '').trim())];
 
   return {
-    product,
-    variants,
-    highlights: getHighlights(await fetchHighlightRows(jsonUrl, json), id),
+    product: match.product,
+    selectedSku: match.sku,
+    variants: productVariants,
+    highlights: getHighlights(await fetchHighlightRows(jsonUrl, json), highlightIds),
   };
 }
 
-function createVariants(product, variants, category) {
+/**
+ * Merges the product with the selected colour variant. Price, image, gallery,
+ * stock and SKU come from the variant; the SKU becomes the item id.
+ */
+function buildView(product, variant) {
+  return {
+    ...product,
+    ...variant,
+    id: String(variant?.sku || product['product-id']).trim(),
+    discount: String(variant?.['discount-percent'] || '').replace('%', '').trim(),
+    'in-stock': String(!variant || normalizeValue(variant['stock-status']) === 'in-stock'),
+  };
+}
+
+function createVariants(selected, variants, onSelect) {
   if (variants.length < 2) {
     return null;
   }
@@ -148,32 +192,26 @@ function createVariants(product, variants, category) {
 
   heading.append(
     createElement('strong', '', 'Selected Color: '),
-    createElement('span', '', product.color || ''),
+    createElement('span', '', selected.color || ''),
   );
 
   variants.forEach((variant) => {
+    const sku = String(variant.sku).trim();
+    const name = variant.color || sku;
     const item = createElement('li', 'product-detail-variant');
-    const link = document.createElement('a');
-    const selected = String(variant.id).trim() === String(product.id).trim();
+    const button = createElement('button', '');
     const imageUrl = String(variant['image-url'] || '').trim();
 
-    link.href = `${window.location.pathname}?category=${encodeURIComponent(category)}&id=${encodeURIComponent(variant.id)}`;
-    link.title = variant.color || variant.title;
-    link.setAttribute('aria-label', `${variant.color || variant.title}${selected ? ' (selected)' : ''}`);
+    button.type = 'button';
+    button.dataset.sku = sku;
+    button.title = name;
+    button.setAttribute('aria-label', name);
+    button.setAttribute('aria-pressed', String(sku === selected.id));
 
-    if (selected) {
-      link.setAttribute('aria-current', 'true');
-    }
-
-    link.addEventListener('click', (event) => {
-      if (navigateToVariant && !selected && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
-        event.preventDefault();
-        navigateToVariant(link.href);
-      }
-    });
+    button.addEventListener('click', () => onSelect(sku));
 
     if (variant['color-code']) {
-      link.style.setProperty('--product-detail-swatch', variant['color-code']);
+      button.style.setProperty('--product-detail-swatch', variant['color-code']);
     }
 
     if (imageUrl) {
@@ -184,12 +222,12 @@ function createVariants(product, variants, category) {
       image.loading = 'lazy';
       image.addEventListener('error', () => {
         image.remove();
-        link.classList.add('is-swatch');
+        button.classList.add('is-swatch');
       });
-      link.append(image);
+      button.append(image);
     }
 
-    item.append(link);
+    item.append(button);
     list.append(item);
   });
 
@@ -197,25 +235,30 @@ function createVariants(product, variants, category) {
 
   return section;
 }
+
 function getImages(product) {
   const main = String(product['image-url'] || '').trim();
   const images = GALLERY_KEYS
     .map((key) => String(product[key] || '').trim())
     .filter(Boolean);
 
-  // image-url is always the first stage image; the Set drops duplicates.
-  return [...new Set([main, ...images].filter(Boolean))];
+  // image-url is always the first stage image. Dedupe by asset path so the same
+  // file given as a relative or absolute URL, or with different query strings, shows once.
+  const seen = new Set();
+  return [main, ...images].filter((src) => {
+    if (!src) return false;
+    let key = src;
+    try {
+      key = new URL(src, window.location.origin).pathname.toLowerCase();
+    } catch (error) {
+      // Keep the raw value as the key when it isn't a parsable URL.
+    }
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
-function createProductBreadcrumb(product, category) {
-  return createBreadcrumb([
-    { label: 'Home', href: '/' },
-    ...(category
-      ? [{ label: formatLabel(category), href: `/products?category=${encodeURIComponent(category)}` }]
-      : []),
-    { label: product.title },
-  ]);
-}
 function createRating(product) {
   if (!product.rating) {
     return null;
@@ -246,12 +289,14 @@ function createPricing(product) {
   }
 
   const currency = product.currency || 'INR';
+  const price = toAmount(product.price);
+  const originalPrice = toAmount(product['original-price']);
   const pricing = createElement('div', 'product-detail-pricing');
 
-  pricing.append(createElement('span', 'product-detail-price', formatPrice(product.price, currency)));
+  pricing.append(createElement('span', 'product-detail-price', formatPrice(price, currency)));
 
-  if (product['original-price']) {
-    pricing.append(createElement('del', '', formatPrice(product['original-price'], currency)));
+  if (originalPrice > price) {
+    pricing.append(createElement('del', '', formatPrice(originalPrice, currency)));
   }
 
   if (product.discount) {
@@ -295,6 +340,7 @@ function createWishlistButton(product, category) {
     setPressed(pressed);
     setFavorite({
       id: product.id,
+      slug: product.slug || '',
       title: product.title,
       color: product.color || '',
       brand: product.brand || '',
@@ -351,7 +397,7 @@ function createActions(product, inStock) {
       buyNow({
         id: String(product.id),
         name: product.title,
-        price: toNumber(product.price),
+        price: toAmount(product.price),
       });
       window.location.href = '/checkout';
     }
@@ -422,7 +468,7 @@ function createHighlights(highlights) {
 
   return section;
 }
-function createInfo(product, highlights, variants, category) {
+function createInfo(product, highlights, variants, onSelect) {
   const info = createElement('div', 'product-detail-info');
   const inStock = isEnabled(product['in-stock']);
 
@@ -449,7 +495,7 @@ function createInfo(product, highlights, variants, category) {
     inStock ? 'In stock' : 'Out of stock',
   ));
 
-  const variantsSection = createVariants(product, variants, category);
+  const variantsSection = createVariants(product, variants, onSelect);
 
   if (variantsSection) {
     info.append(variantsSection);
@@ -485,7 +531,11 @@ function renderMessage(block, title, message) {
  * Product Detail
  * /products.json
  *
- * Page URL: /product-detail?category=mobiles&id=PRD-001
+ * Page URL: /product/samsung-galaxy-s25-ultra-5g
+ *
+ * The page resolves the product by slug, then lists its colour variants
+ * (product-variants rows with the same product-id). Picking a colour updates
+ * the image, price, stock and SKU in place.
  *
  * @param {HTMLElement} block Block
  */
@@ -494,60 +544,59 @@ export default async function decorate(block) {
   const jsonUrl = authoredLink?.href
     || block.textContent.trim()
     || DEFAULT_JSON_URL;
+  const params = new URLSearchParams(window.location.search);
+  const key = getRouteParam('/product') || params.get('id') || '';
+  const category = normalizeValue(params.get('category'));
+  // Fetched once; colour changes re-render from this data without a request.
+  let data = null;
+  let selectedSku = '';
 
-  async function render() {
-    const params = new URLSearchParams(window.location.search);
-    const id = String(params.get('id') || '').trim();
-    const category = normalizeValue(params.get('category'));
+  function renderLayout() {
+    const product = buildView(data.product, pickVariant(data.variants, selectedSku));
+    const productCategory = category || getCategorySlug(data.product);
+    const layout = createElement('div', 'product-detail-layout');
 
-    block.setAttribute('aria-busy', 'true');
+    layout.append(
+      createProductDetailBreadcrumb(product, productCategory),
+      createGallery(
+        getImages(product),
+        product['image-alt'] || product.title,
+        createWishlistButton(product, productCategory),
+      ),
+      createInfo(product, data.highlights, data.variants, (sku) => {
+        selectedSku = sku;
+        renderLayout();
+        block.querySelector(`[data-sku="${CSS.escape(sku)}"]`)?.focus({ preventScroll: true });
+      }),
+    );
+    block.replaceChildren(layout);
+  }
 
-    if (!id) {
+  block.setAttribute('aria-busy', 'true');
+
+  try {
+    if (!key) {
       renderMessage(block, 'Product not found', 'No product was selected.');
-      block.removeAttribute('aria-busy');
 
       return;
     }
 
-    try {
-      const { product, highlights, variants } = await fetchProduct(jsonUrl, id, category);
+    data = await fetchProduct(jsonUrl, key);
 
-      if (!product) {
-        renderMessage(block, 'Product not found', 'This product is unavailable.');
+    if (!data) {
+      renderMessage(block, 'Product not found', 'This product is unavailable.');
 
-        return;
-      }
-
-      document.title = product.title;
-
-      const layout = createElement('div', 'product-detail-layout');
-      const productCategory = category || getCategorySlug(product);
-
-      layout.append(
-        createProductBreadcrumb(product, productCategory),
-        createGallery(
-          getImages(product),
-          product['image-alt'] || product.title,
-          createWishlistButton(product, productCategory),
-        ),
-        createInfo(product, highlights, variants, productCategory),
-      );
-      block.replaceChildren(layout);
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error('Unable to load product.', error);
-      renderMessage(block, 'Something went wrong', 'Unable to load product details. Please try again.');
-    } finally {
-      block.removeAttribute('aria-busy');
+      return;
     }
+
+    selectedSku = params.get('sku') || data.selectedSku;
+    document.title = data.product.title;
+    renderLayout();
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('Unable to load product.', error);
+    renderMessage(block, 'Something went wrong', 'Unable to load product details. Please try again.');
+  } finally {
+    block.removeAttribute('aria-busy');
   }
-
-  navigateToVariant = (url) => {
-    window.history.pushState({}, '', url);
-    render();
-  };
-
-  window.addEventListener('popstate', () => render());
-
-  await render();
 }
