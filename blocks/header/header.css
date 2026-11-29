@@ -149,28 +149,50 @@
 
 
   .header-wrapper .search-container {
+    order: 2;
     flex: 0 0 100%;
     width: 100%;
     min-width: 0;
   }
-
-  .header-wrapper .search-wrapper,
-  .header-wrapper .search.block,
-  .header-wrapper .search-form,
-  .header-wrapper .search-field {
-    width: 100%;
-    min-width: 0;
-  }
+}
 
 
-  .header-wrapper #nav[aria-expanded="false"] .nav-sections {
-    display: none;
-  }
+.header-wrapper #nav[aria-expanded="true"] .nav-sections {
+  display: block;
+}
 
+/* Open drawer: tools sit on the logo's line, on the right. */
+.header-wrapper #nav[aria-expanded="true"] .nav-tools {
+  flex: 0 0 auto;
+  order: 1;
+}
 
-  .header-wrapper #nav[aria-expanded="true"] .nav-sections {
-    display: block;
-  }
+.header-wrapper #nav[aria-expanded="true"] .nav-tools-list {
+  justify-content: flex-end;
+  gap: var(--space-2, 0.5rem);
+}
+
+.header-wrapper #nav[aria-expanded="true"] .nav-tools-list>li {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.header-wrapper #nav[aria-expanded="true"] .nav-tool-figure {
+  width: 40px;
+  height: 40px;
+}
+
+.header-wrapper #nav[aria-expanded="true"] .nav-tool-icon,
+.header-wrapper #nav[aria-expanded="true"] .nav-tool-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.header-wrapper #nav[aria-expanded="true"] .nav-tool-label {
+  display: block;
+  font-size: var(--body-font-size-xs, 0.75rem);
+  font-weight: var(--font-weight-medium, 500);
+  line-height: 1.2;
 }
 
 
@@ -209,17 +231,30 @@
     width: 100%;
   }
 }
+
 /* Coded tool links: favourite, account, cart */
 .header-wrapper .nav-tools-list {
   display: flex;
   align-items: center;
-  gap: var(--space-4, 1rem);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .header-wrapper .nav-tools .nav-tool {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1, 0.25rem);
+  color: #252525;
+  text-decoration: none;
+}
+
+.header-wrapper .nav-hamburger {
+  display: none;
+}
+
+.header-wrapper .nav-tool-figure {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -227,8 +262,11 @@
   width: 44px;
   height: 44px;
   border-radius: var(--radius-full, 999px);
-  color: #252525;
-  text-decoration: none;
+}
+
+/* Text labels are shown only in the open tablet/mobile drawer. */
+.header-wrapper .nav-tool-label {
+  display: none;
 }
 
 .header-wrapper .nav-tools .nav-tool:focus-visible {
@@ -281,9 +319,17 @@
 }
 
 @keyframes nav-badge-bump {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.25); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.25);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 .header-wrapper .nav-tools .nav-badge[hidden] {

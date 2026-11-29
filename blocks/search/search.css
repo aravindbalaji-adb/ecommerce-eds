@@ -109,8 +109,107 @@
   outline: 0;
 }
 
-.search-status:empty,
-.search-results:empty {
+.search.block {
+  position: relative;
+}
+
+.search-results[hidden] {
+  display: none;
+}
+
+.search-results {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: 20;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 0.25rem);
+  margin-top: var(--space-1, 0.25rem);
+  padding: var(--space-2, 0.5rem);
+
+  background-color: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, #d7e1e5);
+  border-radius: var(--radius-sm, 0.375rem);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.search-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 0.25rem);
+  max-height: min(60vh, 24rem);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.search-list:empty {
+  display: none;
+}
+
+.search-result {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm, 0.375rem);
+}
+
+.search .search-result,
+.search .search-result:any-link,
+.search .search-result:visited,
+.search .search-result:hover,
+.search .search-result:focus,
+.search .search-result:active {
+  color: inherit;
+  text-decoration: none;
+}
+
+.search .search-result-name {
+  color: var(--color-text, #1f2933);
+}
+
+.search .search-result-type {
+  color: var(--color-text-muted, #94969f);
+}
+
+.search-result:hover,
+.search-result:focus-visible {
+  background-color: var(--color-surface-muted, #f3f6f8);
+}
+
+.search-result:focus-visible {
+  outline: 3px solid var(--color-focus, #1769aa);
+  outline-offset: 1px;
+}
+
+.search-result-name {
+  font-size: var(--search-font-size, 0.875rem);
+  font-weight: 600;
+}
+
+.search-result-type {
+  color: var(--color-text-muted, #94969f);
+  font-size: 0.75rem;
+}
+
+.search-status {
+  margin: 0;
+  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+  font-size: var(--search-font-size, 0.875rem);
+  font-weight: 500;
+  color: var(--color-text-muted, #94969f);
+}
+
+.search-status:empty {
   display: none;
 }
 

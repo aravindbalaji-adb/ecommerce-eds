@@ -1,7 +1,6 @@
 .category {
   width: 100%;
   background-color: var(--color-surface, #fff);
-  padding: var(--space-4, 1rem) 0
 }
       
 /* =========================================================

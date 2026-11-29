@@ -16,6 +16,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
@@ -191,9 +192,23 @@ main>.section>div {
   justify-content: center;
   width: 100%;
 }
-.button-wrapper{
-  margin:0;
+
+@media (max-width: 1023px) {
+  main>.section>div {
+    padding: 0.625rem 2rem;
+  }
 }
+
+@media (max-width: 767px) {
+  main>.section>div {
+    padding: 0.625rem 1rem;
+  }
+}
+
+.button-wrapper {
+  margin: 0;
+}
+
 main>.section:first-of-type {
   margin-top: 0;
 }

@@ -191,7 +191,17 @@ function createTools() {
       link.setAttribute('aria-current', 'page');
     }
 
-    link.append(createToolIcon(icon));
+    const figure = document.createElement('span');
+    figure.className = 'nav-tool-figure';
+    figure.append(createToolIcon(icon));
+    link.append(figure);
+
+    /* Visible text, shown only in the open tablet/mobile drawer. */
+    const text = document.createElement('span');
+    text.className = 'nav-tool-label';
+    text.textContent = label;
+    link.append(text);
+
     item.append(link);
     list.append(item);
 
@@ -200,7 +210,7 @@ function createTools() {
       badge.className = 'nav-badge';
       badge.setAttribute('aria-hidden', 'true');
       badge.addEventListener('animationend', () => badge.classList.remove('is-updated'));
-      link.append(badge);
+      figure.append(badge);
 
       let previousCount = null;
       const update = () => {

@@ -55,6 +55,64 @@ function createSearchIcon() {
 
   return icon;
 }
+const SUGGESTION_PATH = /^\/(category|product)\/([^/]+)$/;
+
+function slugToLabel(slug) {
+  return decodeURIComponent(slug)
+    .split('-')
+    .map((word) => (/\d/.test(word) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1)))
+    .join(' ');
+}
+
+function loadSuggestions() {
+  if (!searchIndexPromise) {
+    searchIndexPromise = fetch(SEARCH_INDEX_URL)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Search index ${response.status}`);
+        return response.json();
+      })
+      .then(({ data }) => data.reduce((suggestions, { path }) => {
+        const match = SUGGESTION_PATH.exec(path);
+        if (match) {
+          const [, type, slug] = match;
+          suggestions.push({ path, type, label: slugToLabel(slug) });
+        }
+        return suggestions;
+      }, []))
+      .catch(() => {
+        searchIndexPromise = undefined;
+        return [];
+      });
+  }
+  return searchIndexPromise;
+}
+
+function findSuggestions(suggestions, term) {
+  const query = term.toLowerCase();
+  return suggestions
+    .filter(({ label }) => label.toLowerCase().includes(query))
+    .slice(0, MAX_RESULTS);
+}
+
+function createSuggestion({ path, type, label }) {
+  const item = document.createElement('li');
+  const link = document.createElement('a');
+  link.className = 'search-result';
+  link.href = path;
+
+  const name = document.createElement('span');
+  name.className = 'search-result-name';
+  name.textContent = label;
+
+  const kind = document.createElement('span');
+  kind.className = 'search-result-type';
+  kind.textContent = type === 'category' ? 'Category' : 'Product';
+
+  link.append(name, kind);
+  item.append(link);
+  return item;
+}
+
 export default function decorate(block) {
   inputId += 1;
 
@@ -114,6 +172,22 @@ export default function decorate(block) {
   submit.type = 'submit';
   submit.textContent = 'Search';
 
+  const panel =
+    document.createElement('div');
+
+  panel.className = 'search-results';
+  panel.hidden = true;
+
+  const list =
+    document.createElement('ul');
+
+  list.className = 'search-list';
+
+  list.setAttribute(
+    'aria-label',
+    'Search suggestions',
+  );
+
   const status =
     document.createElement('p');
 
@@ -121,17 +195,8 @@ export default function decorate(block) {
   status.className = 'search-status';
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  status.setAttribute('aria-atomic', 'true');
 
-  const results =
-    document.createElement('ul');
-
-  results.className = 'search-results';
-
-  results.setAttribute(
-    'aria-label',
-    'Search results',
-  );
+  panel.append(list, status);
 
   searchField.append(
     icon,
@@ -146,9 +211,58 @@ export default function decorate(block) {
 
   block.replaceChildren(
     form,
-    status,
-    results,
+    panel,
   );
 
-  // Keep your remaining search logic here.
+  let matches = [];
+
+  const clearResults = () => {
+    matches = [];
+    list.replaceChildren();
+    status.textContent = '';
+    panel.hidden = true;
+  };
+
+  const showResults = (term, found) => {
+    matches = found;
+    list.replaceChildren(...found.map(createSuggestion));
+    status.textContent = found.length ? '' : `No record found for "${term}"`;
+    panel.hidden = false;
+  };
+
+  const updateResults = async () => {
+    const term = input.value.trim();
+    if (!term) {
+      clearResults();
+      return;
+    }
+
+    const found = findSuggestions(await loadSuggestions(), term);
+    if (input.value.trim() !== term) return;
+
+    showResults(term, found);
+  };
+
+  input.addEventListener('input', updateResults);
+
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') clearResults();
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!block.contains(event.target)) clearResults();
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const term = input.value.trim();
+    if (!term) return;
+
+    if (!matches.length) {
+      showResults(term, findSuggestions(await loadSuggestions(), term));
+    }
+    if (matches.length) {
+      window.location.assign(matches[0].path);
+    }
+  });
 }

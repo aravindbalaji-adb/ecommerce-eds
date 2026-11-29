@@ -21,7 +21,7 @@
         const { origin, pathname } = new URL(document.referrer);
         if (origin === window.location.origin) {
           const backBtn = document.createElement('a');
-          backBtn.classList.add('button', 'error-button-back');
+          backBtn.classList.add('button', 'lg', 'outlined', 'secondary', 'error-button-back');
           backBtn.href = pathname;
           backBtn.textContent = 'Go back';
           backBtn.title = 'Go back';
@@ -41,14 +41,124 @@
       min-height: calc(100vh - var(--nav-height));
       display: flex;
       align-items: center;
+      padding: var(--space-8) var(--space-4);
     }
 
-    main.error .error-number {
+    main.error .error-page {
       width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-4);
+      text-align: center;
     }
 
-    main.error .error-number text {
-      font-family: monospace;
+    main.error .error-code {
+      margin: 0;
+      font-size: clamp(4rem, 12vw, 7rem);
+      font-weight: 700;
+      line-height: 1;
+      color: var(--color-primary);
+    }
+
+    main.error .error-page h1 {
+      margin: 0;
+    }
+
+    main.error .error-description {
+      margin: 0;
+      max-width: 40ch;
+      color: var(--color-text-secondary);
+    }
+
+    main.error .error-actions {
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-3);
+    }
+
+    main.error .error-actions .button {
+      min-width: 12rem;
+    }
+
+    main.error .default-content-wrapper {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-4);
+    }
+
+    main.error .error-categories {
+      width: 100%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      margin-top: var(--space-8);
+    }
+
+    main.error .error-categories h2 {
+      margin: 0;
+      font-size: var(--heading-font-size-md);
+    }
+
+    main.error .error-category-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+
+    main.error .error-category-list a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: var(--space-3) var(--space-4);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      color: var(--color-text);
+      font-weight: 500;
+      text-decoration: none;
+    }
+
+    main.error .error-category-list a:hover {
+      border-color: var(--color-success);
+      box-shadow: var(--shadow-md);
+      color: var(--color-text);
+      text-decoration: none;
+    }
+
+    main.error .error-category-list a:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+
+    @media (min-width: 768px) {
+      main.error .error-category-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 1024px) {
+      main.error .error-category-list {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      main.error .error-category-list a {
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
     }
   </style>
   <link rel="stylesheet" href="/styles/lazy-styles.css">
@@ -57,14 +167,16 @@
 <body>
   <header></header>
   <main class="error">
-    <div class="section">
-      <svg viewBox="1 0 38 18" class="error-number">
-        <text x="0" y="17">404</text>
-      </svg>
-      <h2 class="error-message">Page Not Found</h2>
-      <p class="button-container">
-        <a href="/" class="button secondary error-button-home">Go home</a>
+    <div class="error-page">
+      <p class="error-code">404</p>
+      <h1>Page not found</h1>
+      <p class="error-description">
+        Sorry, we couldn't find the page you're looking for. It may have moved, or the link may be incorrect.
       </p>
+      <p class="button-container error-actions">
+        <a href="/" class="button lg contained success error-button-home">Go to homepage</a>
+      </p>
+ 
     </div>
   </main>
   <footer></footer>
