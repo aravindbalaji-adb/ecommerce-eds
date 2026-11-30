@@ -21,7 +21,7 @@ function createFallback(label) {
   return fallback;
 }
 
-function createImage(src, label, { eager = false } = {}) {
+function createThumbImage(src, label) {
   if (!src) {
     return createFallback(label);
   }
@@ -31,8 +31,7 @@ function createImage(src, label, { eager = false } = {}) {
   image.src = src;
   image.alt = label;
   image.decoding = 'async';
-  image.loading = eager ? 'eager' : 'lazy';
-
+  image.loading = 'lazy';
   image.addEventListener('error', () => {
     image.replaceWith(createFallback(label));
   }, { once: true });
@@ -58,75 +57,63 @@ function createArrow(direction, icon, title) {
 }
 
 /**
- * Creates an interactive product gallery.
+ * Creates an interactive product gallery. The stage keeps one <img> element and only
+ * changes its src, so switching images or colour variants does not remove and re-create
+ * the picture (which is what caused the flicker).
  *
- * @param {string[]} sources Image URLs (empty list shows the fallback)
+ * @param {string[]} initialSources Image URLs (an empty list shows the fallback)
  * @param {string} label Accessible label for images
- * @param {HTMLElement} [overlay] Element pinned to the stage's top right (e.g. wishlist)
- * @returns {HTMLElement}
+ * @returns {{ element: HTMLElement, setSources: (sources: string[]) => void }}
  */
-export default function createGallery(sources, label, overlay) {
-  const images = sources.length ? sources : [''];
-  const multiple = images.length > 1;
-  let index = 0;
-
+export default function createGallery(initialSources, label) {
   const gallery = document.createElement('div');
   const thumbs = document.createElement('ul');
   const stage = document.createElement('div');
   const counter = document.createElement('p');
+  const stageImage = document.createElement('img');
+  const previous = createArrow('previous', CHEVRON_LEFT_ICON, 'Previous image');
+  const next = createArrow('next', CHEVRON_RIGHT_ICON, 'Next image');
+  let media = stageImage;
+  let images = [];
+  let thumbButtons = [];
+  let index = 0;
 
   gallery.className = 'product-detail-gallery';
   thumbs.className = 'product-detail-thumbs';
   stage.className = 'product-detail-stage';
   counter.className = 'product-detail-counter';
   counter.setAttribute('aria-live', 'polite');
-
-  const thumbButtons = images.map((src, position) => {
-    const item = document.createElement('li');
-    const button = document.createElement('button');
-
-    button.type = 'button';
-    button.className = 'product-detail-thumb';
-    button.setAttribute('aria-label', `Show image ${position + 1} of ${images.length}`);
-    button.append(createImage(src, ''));
-    button.addEventListener('click', () => select(position));
-
-    item.append(button);
-    thumbs.append(item);
-
-    return button;
-  });
-
-  const previous = createArrow('previous', CHEVRON_LEFT_ICON, 'Previous image');
-  const next = createArrow('next', CHEVRON_RIGHT_ICON, 'Next image');
-
-  let media = null;
-
-  // Controls are added once so they keep hover/focus state when the image changes.
-  stage.append(
-    ...(overlay ? [overlay] : []),
-    ...(multiple ? [previous.wrapper, next.wrapper, counter] : []),
-  );
-
-  // Warm the cache so switching images doesn't flash an empty stage.
-  images.forEach((src) => {
-    if (src) {
-      new Image().src = src;
+  stageImage.decoding = 'async';
+  stageImage.alt = label;
+  stageImage.addEventListener('error', () => {
+    if (media === stageImage) {
+      showMedia(createFallback(label));
     }
   });
+
+  stage.append(stageImage, previous.wrapper, next.wrapper, counter);
+  gallery.append(thumbs, stage);
+
+  function showMedia(node) {
+    if (media !== node) {
+      media.replaceWith(node);
+      media = node;
+    }
+  }
 
   function select(target, { focus = false } = {}) {
     index = (target + images.length) % images.length;
 
-    const nextMedia = createImage(images[index], label, { eager: true });
+    const src = images[index];
 
-    if (media) {
-      media.replaceWith(nextMedia);
+    if (src) {
+      if (stageImage.getAttribute('src') !== src) {
+        stageImage.src = src;
+      }
+      showMedia(stageImage);
     } else {
-      stage.prepend(nextMedia);
+      showMedia(createFallback(label));
     }
-
-    media = nextMedia;
 
     counter.textContent = `${index + 1} / ${images.length}`;
 
@@ -142,6 +129,36 @@ export default function createGallery(sources, label, overlay) {
         button.removeAttribute('aria-current');
       }
     });
+  }
+
+  function setSources(sources) {
+    images = sources.length ? sources : [''];
+
+    const multiple = images.length > 1;
+
+    thumbButtons = [];
+    thumbs.replaceChildren(...images.map((src, position) => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+
+      button.type = 'button';
+      button.className = 'product-detail-thumb';
+      button.setAttribute('aria-label', `Show image ${position + 1} of ${images.length}`);
+      button.append(createThumbImage(src, ''));
+      button.addEventListener('click', () => select(position));
+      item.append(button);
+      thumbButtons.push(button);
+
+      return item;
+    }));
+
+    gallery.classList.toggle('is-single', !multiple);
+    thumbs.hidden = !multiple;
+    previous.wrapper.hidden = !multiple;
+    next.wrapper.hidden = !multiple;
+    counter.hidden = !multiple;
+
+    select(0);
   }
 
   [[previous, -1], [next, 1]].forEach(([{ button }, step]) => {
@@ -176,7 +193,7 @@ export default function createGallery(sources, label, overlay) {
   });
 
   stage.addEventListener('pointerup', (event) => {
-    if (startX !== null && multiple && event.pointerType !== 'mouse') {
+    if (startX !== null && images.length > 1 && event.pointerType !== 'mouse') {
       const delta = event.clientX - startX;
 
       if (Math.abs(delta) > SWIPE_DISTANCE) {
@@ -187,13 +204,7 @@ export default function createGallery(sources, label, overlay) {
     startX = null;
   });
 
-  select(0);
+  setSources(initialSources);
 
-  gallery.append(stage);
-
-  if (multiple) {
-    gallery.prepend(thumbs);
-  }
-
-  return gallery;
+  return { element: gallery, setSources };
 }

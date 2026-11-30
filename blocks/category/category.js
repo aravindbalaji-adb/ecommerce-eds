@@ -1,5 +1,6 @@
 import { createButton } from '../button/button.js';
 import { getCategoryUrl } from '../../scripts/routes.js';
+import { getQueryIndex } from '../../scripts/query-index.js';
 
 const SCROLL_TOLERANCE = 2;
 const MIN_SCROLL_AMOUNT = 200;
@@ -61,15 +62,16 @@ function createCategoryItem(category) {
     id,
     name = '',
     slug = '',
-    image = '',
+    'image-url': imageUrlValue = '',
     link = '',
     'image-alt': imageAlt = '',
   } = category;
 
   const categoryName = String(name).trim();
-  const imageUrl = String(image).trim();
+  const imageUrl = String(imageUrlValue).trim();
 
-  if (!categoryName && !imageUrl) {
+  // query-index.json also lists non-category pages with empty category fields.
+  if (!categoryName) {
     return null;
   }
 
@@ -164,34 +166,21 @@ function createNavigationButton(direction, label) {
   return { wrapper, button };
 }
 
+
 /**
  * Fetches enabled category data, ordered by "sort-order".
  *
  * @param {string} url JSON endpoint
  * @returns {Promise<Object[]>}
  */
-async function fetchCategories(url) {
-  if (!url) {
-    return [];
-  }
-
+async function fetchCategories() {
   try {
-    const response = await fetch(url, {
-      headers: { Accept: 'application/json' },
-    });
+    const data = await getQueryIndex();
 
-    if (!response.ok) {
-      throw new Error(`Category request failed: ${response.status}`);
-    }
-
-    const json = await response.json();
-
-    if (!Array.isArray(json.data)) {
-      return [];
-    }
-
-    return json.data
-      .filter((item) => isEnabled(item.enabled))
+    return data
+      .filter((item) => /^\/category\/[^/]+\/?$/.test(item.path || '')
+        && String(item.name || '').trim()
+        && isEnabled(item.enabled))
       .sort(compareBySortOrder);
   } catch (error) {
     // eslint-disable-next-line no-console
@@ -200,7 +189,7 @@ async function fetchCategories(url) {
     return [];
   }
 }
-
+ 
 /**
  * Gets the JSON URL from the authored block.
  *
@@ -312,12 +301,7 @@ function renderEmptyState(block) {
  * @param {HTMLElement} block Category block
  */
 export default async function decorate(block) {
-  const dataUrl = getDataUrl(block);
-
-  if (!dataUrl) {
-    renderEmptyState(block);
-    return;
-  }
+  const dataUrl = getDataUrl(block) || CATEGORY_INDEX_URL;
 
   const categories = await fetchCategories(dataUrl);
 

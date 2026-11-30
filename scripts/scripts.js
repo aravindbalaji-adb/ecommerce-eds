@@ -14,8 +14,6 @@ import {
 
 import decorateSEO from './seo.js';
 
-decorateSEO();
-
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
     createHTML: (s) => s, // avoid stack overflow
@@ -40,6 +38,8 @@ if (window.trustedTypes && window.trustedTypes.createPolicy) {
     createScript: (input) => input,
   });
 }
+
+decorateSEO();
 
 /**
  * load fonts.css and set a session storage flag
@@ -262,12 +262,35 @@ async function inlineButtonIcons(main) {
 }
 
 /**
+ * Adds a product list block to an empty /category/<slug> page.
+ * The block reads the category from the URL and filters the query index.
+ * @param {Element} main The main element
+ */
+function buildCategoryListing(main) {
+  const slugMatch = window.location.pathname.match(/^\/category\/([^/]+)\/?$/);
+  if (!slugMatch || main.textContent.trim() || main.querySelector('.product-list')) {
+    return;
+  }
+
+  const section = main.querySelector(':scope > div') || main.appendChild(document.createElement('div'));
+  const block = document.createElement('div');
+  block.className = 'product-list';
+  const row = document.createElement('div');
+  const cell = document.createElement('div');
+  cell.textContent = slugMatch[1];
+  row.append(cell);
+  block.append(row);
+  section.append(block);
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  */
 // eslint-disable-next-line import/prefer-default-export
 export function decorateMain(main) {
   decorateIcons(main);
+  buildCategoryListing(main);
   buildAutoBlocks(main);
   decorateSections(main);
   decorateBlocks(main);

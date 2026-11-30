@@ -1,0 +1,274 @@
+/* Gallery */
+
+.product-gallery-block {
+  --product-detail-thumb: 5rem;
+
+  width: 100%;
+  min-width: 0;
+}
+
+.product-gallery-block .product-detail-gallery {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: var(--product-detail-thumb) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4, 1rem);
+}
+
+.product-gallery-block .product-detail-gallery.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.product-gallery-block .product-detail-gallery [hidden] {
+  display: none;
+}
+
+.product-gallery-block .product-detail-thumbs {
+  display: flex;
+  max-height: 34rem;
+  flex-direction: column;
+  gap: var(--space-3, 0.75rem);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.product-gallery-block .product-detail-thumbs li {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.product-gallery-block .product-detail-thumb {
+  display: flex;
+  width: var(--product-detail-thumb);
+  height: var(--product-detail-thumb);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1, 0.25rem);
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md, 0.5rem);
+  background-color: var(--color-neutral-100, #eef2f4);
+  cursor: pointer;
+  transition: border-color 200ms ease;
+}
+
+.product-gallery-block .product-detail-thumb:hover,
+.product-gallery-block .product-detail-thumb[aria-current='true'] {
+  border-color: var(--color-border-strong, #8a9aa1);
+}
+
+.product-gallery-block .product-detail-thumb:focus-visible {
+  outline: 3px solid var(--color-focus-ring, #1d4ed8);
+  outline-offset: 2px;
+}
+
+.product-gallery-block .product-detail-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.product-gallery-block .product-detail-stage {
+  position: relative;
+  display: flex;
+  width: min(100%, 36rem);
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-md, 0.5rem);
+  background-color: var(--color-neutral-100, #eef2f4);
+  touch-action: pan-y;
+}
+
+.product-gallery-block .product-detail-stage>img {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  transition: transform 250ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .product-gallery-block .product-detail-stage:hover>img {
+    transform: translateZ(0) scale(1.6);
+    transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%);
+    cursor: zoom-in;
+  }
+}
+
+.product-gallery-block .product-detail-fallback {
+  display: block;
+  width: 48%;
+  height: 48%;
+  background-color: var(--color-neutral-300, #b8c4c9);
+  mask: var(--product-fallback-icon) center / contain no-repeat;
+}
+
+.product-gallery-block .product-detail-thumb .product-detail-fallback {
+  width: 70%;
+  height: 70%;
+}
+
+.product-gallery-block .product-detail-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+.product-gallery-block .product-detail-arrow a {
+  border-radius: var(--radius-full, 999px);
+  background-color: var(--color-surface, #fff);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 12%));
+}
+
+.product-gallery-block .product-detail-previous {
+  inset-inline-start: var(--space-3, 0.75rem);
+}
+
+.product-gallery-block .product-detail-next {
+  inset-inline-end: var(--space-3, 0.75rem);
+}
+
+.product-gallery-block .product-detail-counter {
+  position: absolute;
+  inset-block-end: var(--space-3, 0.75rem);
+  inset-inline-end: var(--space-3, 0.75rem);
+  margin: 0;
+  padding: var(--space-1, 0.25rem) var(--space-3, 0.75rem);
+  border-radius: var(--radius-full, 999px);
+  background-color: var(--color-overlay, rgb(21 37 44 / 75%));
+  color: var(--color-text-inverse, #fff);
+  font-size: var(--body-font-size-sm, 0.875rem);
+  line-height: 1.5;
+}
+
+@media (width <=767px) {
+  .product-gallery-block .product-detail-gallery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-gallery-block .product-detail-stage {
+    order: -1;
+  }
+
+  .product-gallery-block .product-detail-thumbs {
+    max-height: none;
+    flex-direction: row;
+    overflow: auto hidden;
+  }
+
+  .product-gallery-block .product-detail-thumb {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-gallery-block .product-detail-thumb,
+  .product-gallery-block .product-detail-stage>img {
+    transition: none;
+  }
+}
+
+/* Section layout: the gallery sits beside the product detail, variants and highlights blocks. */
+
+/* EDS wraps every block in a *-wrapper div. The product detail block is flattened so its
+   parts (top bar, info, actions, description) can be placed around the variants block. */
+.section:has(> .product-gallery-block-wrapper) {
+  display: grid;
+  width: 100%;
+  padding: 0.625rem 2.5rem;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6, 1.5rem) var(--space-8, 2rem);
+}
+
+/* The section owns the gutter so every part lines up on the same left and right edges. */
+.section:has(> .product-gallery-block-wrapper)>* {
+  padding: 0;
+}
+
+.section:has(> .product-gallery-block-wrapper)>.product-detail-wrapper,
+.section:has(> .product-gallery-block-wrapper)>.product-detail-wrapper>.product-detail {
+  display: contents;
+}
+
+.section:has(> .product-gallery-block-wrapper)>.product-gallery-block-wrapper {
+  position: sticky;
+  top: var(--space-4, 1rem);
+  grid-column: 1;
+  grid-row: 2 / span 5;
+  order: 2;
+  min-width: 0;
+}
+
+.section:has(> .product-gallery-block-wrapper) .product-detail-topbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  order: 1;
+}
+
+.section:has(> .product-gallery-block-wrapper) .product-detail-info {
+  grid-column: 2;
+  grid-row: 2;
+  order: 3;
+}
+
+.section:has(> .product-gallery-block-wrapper)>.product-variants-wrapper {
+  grid-column: 2;
+  grid-row: 3;
+  order: 4;
+  min-width: 0;
+}
+
+.section:has(> .product-gallery-block-wrapper) .product-detail-actions {
+  grid-column: 2;
+  grid-row: 4;
+  order: 5;
+}
+
+.section:has(> .product-gallery-block-wrapper) .product-detail-description {
+  grid-column: 2;
+  grid-row: 5;
+  order: 6;
+}
+
+.section:has(> .product-gallery-block-wrapper)>.product-highlights-wrapper {
+  grid-column: 2;
+  grid-row: 6;
+  order: 7;
+  min-width: 0;
+}
+
+@media (width <=1023px) {
+  .section:has(> .product-gallery-block-wrapper) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.625rem 2rem;
+  }
+
+  .section:has(> .product-gallery-block-wrapper)>.product-gallery-block-wrapper {
+    position: static;
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .section:has(> .product-gallery-block-wrapper) .product-detail-topbar,
+  .section:has(> .product-gallery-block-wrapper) .product-detail-info,
+  .section:has(> .product-gallery-block-wrapper) .product-detail-actions,
+  .section:has(> .product-gallery-block-wrapper) .product-detail-description,
+  .section:has(> .product-gallery-block-wrapper)>.product-variants-wrapper,
+  .section:has(> .product-gallery-block-wrapper)>.product-highlights-wrapper {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}

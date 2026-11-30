@@ -1,10 +1,10 @@
 import { createInput } from '../form-control/form-control.js';
 
-const SEARCH_INDEX_URL = '/query-index.json?limit=1000';
+import { getQueryIndex } from '../../scripts/query-index.js';
+
 const MAX_RESULTS = 10;
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-let searchIndexPromise;
 let inputId = 0;
 function createSearchIcon() {
   const icon = document.createElement('span');
@@ -64,27 +64,17 @@ function slugToLabel(slug) {
     .join(' ');
 }
 
-function loadSuggestions() {
-  if (!searchIndexPromise) {
-    searchIndexPromise = fetch(SEARCH_INDEX_URL)
-      .then((response) => {
-        if (!response.ok) throw new Error(`Search index ${response.status}`);
-        return response.json();
-      })
-      .then(({ data }) => data.reduce((suggestions, { path }) => {
-        const match = SUGGESTION_PATH.exec(path);
-        if (match) {
-          const [, type, slug] = match;
-          suggestions.push({ path, type, label: slugToLabel(slug) });
-        }
-        return suggestions;
-      }, []))
-      .catch(() => {
-        searchIndexPromise = undefined;
-        return [];
-      });
-  }
-  return searchIndexPromise;
+async function loadSuggestions() {
+  const data = await getQueryIndex();
+
+  return data.reduce((suggestions, { path }) => {
+    const match = SUGGESTION_PATH.exec(path);
+    if (match) {
+      const [, type, slug] = match;
+      suggestions.push({ path, type, label: slugToLabel(slug) });
+    }
+    return suggestions;
+  }, []);
 }
 
 function findSuggestions(suggestions, term) {

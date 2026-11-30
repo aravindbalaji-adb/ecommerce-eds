@@ -78,6 +78,22 @@ async function loadItems(productsUrl, fallbackImage = '') {
   const { products, variants } = await fetchCatalog(productsUrl);
   return stored.map((entry) => {
     const id = String(entry.id);
+    // Items added from the PDP already carry their details.
+    if (entry.name) {
+      return {
+        id,
+        name: entry.name,
+        image: entry.image || fallbackImage,
+        price: entry.price || 0,
+        mrp: entry.mrp || 0,
+        stock: entry.stock || '',
+        delivery: '',
+        attributes: entry.attributes || [],
+        quantity: entry.quantity,
+        selected: entry.selected !== false,
+      };
+    }
+
     const variant = variants.find((row) => String(row.sku).trim() === id) || null;
     const productId = variant ? String(variant['product-id']).trim() : id;
     const product = products.find((row) => String(row['product-id']).trim() === productId);

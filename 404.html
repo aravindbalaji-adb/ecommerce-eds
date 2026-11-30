@@ -11,6 +11,12 @@
   <script nonce="aem" type="text/javascript">
     window.isErrorPage = true;
     window.errorCode = '404';
+
+    // /products/<category>/ has no page of its own; send it to the category listing.
+    const categoryMatch = window.location.pathname.match(/^\/products\/([^/]+)\/?$/);
+    if (categoryMatch) {
+      window.location.replace(`/category/${categoryMatch[1]}`);
+    }
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta property="og:title" content="Page not found">

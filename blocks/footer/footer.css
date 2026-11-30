@@ -3,18 +3,213 @@ footer {
   font-size: var(--body-font-size-md);
 }
 
-footer .footer > div {
-  margin: auto;
-  max-width: 1200px;
-  padding: 40px 24px 24px;
+footer .footer {
+  --footer-green: #1a9a3c;
+  --footer-green-light: #e3f4e7;
+  --footer-green-hover: #c8ebd0;
 }
 
-footer .footer p {
+footer .footer > div {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: 1200px;
+  padding: 24px 16px 16px;
+}
+
+footer .footer .footer-columns {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 32px 24px;
+}
+
+footer .footer .footer-columns > .section {
+  flex: 1 1 calc(50% - 12px);
+}
+
+footer .footer .footer-columns > .footer-brand,
+footer .footer .footer-columns > .footer-social {
+  flex-basis: 100%;
+}
+
+footer .footer .footer-links .default-content-wrapper {
+  gap: 0;
+}
+
+footer .footer .footer-links p {
+  display: flex;
+  flex-direction: column;
+}
+
+footer .footer .footer-links br {
+  display: none;
+}
+
+footer .footer .footer-links a {
+  display: block;
+  padding-block: 8px;
+}
+
+footer .footer .footer-brand strong + br,
+footer .footer .footer-brand strong + br + br {
+  display: none;
+}
+
+footer .footer .footer-brand strong {
+  padding-bottom: 12px;
+}
+
+footer .footer .section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+footer .footer .default-content-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+}
+
+footer .footer p,
+footer .footer h4 {
   margin: 0;
 }
 
+/* brand */
+footer .footer .footer-brand h5 {
+  margin: 0;
+  color: var(--color-ink, #1a1a1a);
+  font-size: var(--body-font-size-sm);
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+footer .footer .footer-brand picture {
+  display: block;
+  margin-bottom: 12px;
+}
+
+footer .footer .footer-brand strong {
+  display: block;
+  color: var(--footer-green);
+  font-size: var(--body-font-size-md);
+  font-weight: 700;
+}
+
+footer .footer .footer-brand img {
+  display: block;
+  width: 160px;
+  height: auto;
+}
+
+/* link columns */
+footer .footer h4 {
+  position: relative;
+  padding-bottom: 8px;
+  font-size: var(--body-font-size-md);
+  font-weight: 700;
+}
+
+footer .footer h4::after {
+  content: '';
+  position: absolute;
+  inset: auto auto 0 0;
+  width: 24px;
+  height: 2px;
+  background-color: var(--footer-green);
+}
+
+footer .footer .footer-links a {
+  color: inherit;
+  font-size: var(--body-font-size-md);
+  text-decoration: none;
+}
+
+footer .footer .footer-links a:hover {
+  color: var(--footer-green);
+}
+
+/* social icons */
+footer .footer .footer-social .default-content-wrapper {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+footer .footer .footer-social a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: var(--footer-green-light);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+footer .footer .footer-social a:hover,
+footer .footer .footer-social a:focus-visible {
+  background-color: var(--footer-green-hover);
+  box-shadow: 0 0 0 2px var(--footer-green);
+  transform: translateY(-2px);
+}
+
+footer .footer .footer-social a:focus-visible {
+  outline: 2px solid var(--footer-green);
+  outline-offset: 2px;
+}
+
+footer .footer .footer-social picture {
+  display: flex;
+}
+
+footer .footer .footer-social img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  footer .footer .footer-social a {
+    transition: none;
+  }
+
+  footer .footer .footer-social a:hover,
+  footer .footer .footer-social a:focus-visible {
+    transform: none;
+  }
+}
+
+/* copyright */
+footer .footer .footer-copy {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--body-font-size-md);
+  text-align: center;
+}
+
+/* desktop */
 @media (width >= 900px) {
   footer .footer > div {
-    padding: 40px 32px 24px;
+    padding: 32px 32px 16px;
+  }
+
+  footer .footer .footer-columns {
+    flex-wrap: nowrap;
+  }
+
+  footer .footer .footer-columns > .section,
+  footer .footer .footer-columns > .footer-social {
+    flex: 1 1 0;
+  }
+
+  footer .footer .footer-columns > .footer-brand {
+    flex: 1.5 1 0;
   }
 }

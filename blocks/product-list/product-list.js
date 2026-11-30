@@ -9,16 +9,15 @@ import {
 import { loadCSS } from '../../scripts/aem.js';
 import { createPagination } from './pagination.js';
 import { createProductListBreadcrumb } from '../../scripts/breadcrumb-trails.js';
-import { getProductUrl, getRouteParam } from '../../scripts/routes.js';
+import { getRouteParam } from '../../scripts/routes.js';
 import toNumber, {
   formatPrice,
-  getSheetRows,
   normalizeValue,
   toAmount,
 } from '../../scripts/product-utils.js';
+import { setStructuredData } from '../../scripts/seo.js';
 import { createFilters, filterProducts } from './filters.js';
-
-const PRODUCT_TYPE = 'product';
+import { findCategoryPage, getQueryIndex } from '../../scripts/query-index.js';
 
 const SORT_OPTIONS = [
   {
@@ -90,138 +89,96 @@ function formatLabel(value) {
 }
 
 /**
- * Expands each product into one item per enabled variant, combining product
- * details with the variant's colour, image, price, stock and SKU.
- * Products without variants are kept as a single item.
+ * Returns true when a query-index entry belongs to the category page.
+ * Matches the category field (e.g. "mobile") or the /products/<category>/ path.
  *
- * @param {Object[]} products Products
- * @param {Object[]} variants Product variants
- * @returns {Object[]}
+ * @param {Object} entry Query index entry
+ * @param {string} category Normalized category slug from the URL
+ * @returns {boolean}
  */
-function expandVariants(products, variants) {
-  return products.flatMap((product) => {
-    const productId = String(product['product-id'] || '');
-    const ownVariants = variants.filter((variant) => (
-      String(variant['product-id'] || '') === productId
-      && !['false', 'no', '0'].includes(String(variant.enabled ?? '').trim().toLowerCase())
-    ));
+function matchesCategory(entry, category) {
+  if (!category) {
+    return true;
+  }
 
-    if (!ownVariants.length) {
-      return [product];
-    }
-
-    return ownVariants.map((variant) => {
-      const price = toAmount(variant.price);
-      const originalPrice = toAmount(variant['original-price']);
-
-      return {
-        ...product,
-        id: String(variant.sku || productId),
-        sku: variant.sku,
-        color: variant.color,
-        title: variant.color ? `${product.title} (${variant.color})` : product.title,
-        'image-url': variant['image-url'] || product['image-url'],
-        price,
-        'original-price': originalPrice > price ? originalPrice : '',
-        discount: toAmount(variant['discount-percent']) || product.discount,
-        'stock-status': variant['stock-status'],
-      };
-    });
-  });
+  return normalizeValue(entry.category) === category
+    || String(entry.path || '').startsWith(`/products/${category}/`);
 }
 
 /**
- * Fetches products and their variants, returning one item per variant.
+ * Converts a query-index entry into the product shape used by cards and filters.
+ * When a discounted price exists it is the selling price and the regular price is struck through.
  *
- * @param {string} url JSON endpoint
+ * @param {Object} entry Query index entry
+ * @returns {Object}
+ */
+function mapIndexEntry(entry) {
+  const productId = String(entry['product-id']).trim();
+  const regularPrice = toAmount(entry.price);
+  const discountedPrice = toAmount(entry['discounted-price']);
+  const hasDiscount = discountedPrice > 0 && regularPrice > discountedPrice;
+  const discount = hasDiscount
+    ? Math.round(((regularPrice - discountedPrice) / regularPrice) * 100)
+    : 0;
+
+  return {
+    id: productId,
+    'product-id': productId,
+    slug: entry.slug || '',
+    path: entry.path,
+    title: entry.title || '',
+    subtitle: entry.subtitle || '',
+    brand: entry.brand || '',
+    category: entry.category || '',
+    'sub-category': entry['sub-category'] || '',
+    'image-url': entry.image || '',
+    currency: entry.currency || 'INR',
+    rating: entry.rating || '',
+    reviews: entry.reviews || '',
+    price: hasDiscount ? discountedPrice : (regularPrice || discountedPrice),
+    'original-price': hasDiscount ? regularPrice : '',
+    discount,
+    'stock-status': entry['stock-status'] || '',
+  };
+}
+
+/**
+ * Fetches the products of a category (or all products) from the query index.
+ *
+ * @param {string} category Normalized category slug, or an empty string for all products
  * @returns {Promise<Object[]>}
  */
-async function fetchProducts(url) {
-  if (!url) {
-    return [];
-  }
+async function fetchProducts(category) {
+  const entries = await getQueryIndex();
 
-  try {
-    const response = await fetch(
-      url,
-      {
-        headers: {
-          Accept: 'application/json',
-        },
-      },
-    );
-
-    if (!response.ok) {
-      throw new Error(
-        `Product request failed: ${response.status}`,
-      );
-    }
-
-    const json =
-      await response.json();
-
-    // Multi-sheet JSON nests rows under "products"; single-sheet JSON has them at the root.
-    const products = getSheetRows(json, 'products', true);
-
-    if (!products) {
-      throw new Error(
-        'Product response does not contain a data array.',
-      );
-    }
-
-    const variants = getSheetRows(json, 'product-variants') || [];
-
-    return expandVariants(
-      products.filter(
-        (item) => (
-          (!item.type || normalizeValue(item.type) === PRODUCT_TYPE)
-          && !['false', 'no', '0'].includes(String(item.enabled ?? '').trim().toLowerCase())
-        ),
-      ),
-      variants,
-    );
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.error(
-      'Unable to load products.',
-      error,
-    );
-
-    return [];
-  }
+  return entries
+    .filter((entry) => (
+      String(entry['product-id'] || '').trim()
+      && entry.path
+      && matchesCategory(entry, category)
+    ))
+    .map(mapIndexEntry);
 }
 
 /**
- * Finds a category page in the query index.
- * Returns `true` when the page is indexed, `false` when it is not,
- * or `null` when the index cannot be loaded.
+ * Builds an ItemList node describing the products on the listing.
  *
- * @param {string} slug Category slug from the URL
- * @returns {Promise<boolean|null>}
+ * @param {Object[]} products Products
+ * @param {string} name List name
+ * @returns {Object}
  */
-//Indexing Filter
-async function findCategoryPage(slug) {
-  try {
-    const response = await fetch('/query-index.json', {
-      headers: {
-        Accept: 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const { data = [] } = await response.json();
-    const categoryPath = `/category/${slug}`;
-
-    return data.some((entry) => entry.path === categoryPath);
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.error('Unable to load query index.', error);
-
-    return null;
-  }
+function createItemListSchema(products, name) {
+  return {
+    '@type': 'ItemList',
+    name,
+    numberOfItems: products.length,
+    itemListElement: products.map((product, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: product.title,
+      url: new URL(product.path, window.location.origin).href,
+    })),
+  };
 }
 
 /**
@@ -230,7 +187,6 @@ async function findCategoryPage(slug) {
  * Block example:
  *
  * Product List
- * /products.json
  * mobiles
  *
  * The page URL category has priority:
@@ -238,28 +194,16 @@ async function findCategoryPage(slug) {
  * /category/mobiles
  * /products?category=mobiles
  *
+ * Products come from /query-index.json.
+ *
  * @param {HTMLElement} block Product List block
- * @returns {{
- *   jsonUrl: string,
- *   category: string
- * }}
+ * @returns {{ category: string }}
  */
 function getBlockConfig(block) {
-  const rows =
-    [...block.children];
-
-  const authoredLink =
-    rows[0]?.querySelector('a[href]');
-
-  const jsonUrl =
-    authoredLink?.href
-    || rows[0]?.textContent.trim()
-    || '';
-
-  const authoredCategory =
-    normalizeValue(
-      rows[1]?.textContent,
-    );
+  // Skip rows that hold a URL or path so older blocks with a JSON link don't become the category.
+  const authoredText = [...block.children]
+    .map((row) => row.textContent.trim())
+    .find((text) => text && !/^(https?:\/\/|\/)/.test(text));
 
   const searchParams =
     new URLSearchParams(
@@ -272,10 +216,9 @@ function getBlockConfig(block) {
     );
 
   return {
-    jsonUrl,
     category:
       queryCategory
-      || authoredCategory,
+      || normalizeValue(authoredText),
   };
 }
 
@@ -410,27 +353,7 @@ function createProductLink(product) {
   const link =
     document.createElement('a');
 
-  let categorySlug = normalizeValue(product.category);
-  const categoryUrl = product['category-url'];
-
-  if (categoryUrl) {
-    try {
-      const url = new URL(categoryUrl, window.location.origin);
-      categorySlug = url.searchParams.get('category')
-        || url.pathname.split('/').filter(Boolean).pop()
-        || categorySlug;
-    } catch (e) {
-      // Keep the slug derived from the category name.
-    }
-  }
-
-  const url = new URL(getProductUrl(product.slug), window.location.origin);
-
-  if (product.sku) {
-    url.searchParams.set('sku', product.sku);
-  }
-
-  link.href = `${url.pathname}${url.search}`;
+  link.href = product.path;
 
   return link;
 }
@@ -1153,22 +1076,13 @@ function renderBlockError(
  */
 export default async function decorate(block) {
   const {
-    jsonUrl,
     category,
   } = getBlockConfig(block);
 
-  if (!jsonUrl) {
-    renderBlockError(
-      block,
-      'Product data URL is missing.',
-    );
-
-    return;
-  }
-
   const routeCategory = normalizeValue(getRouteParam('/category'));
+  // null means the index could not be loaded, so the listing is not blocked.
   const isCategoryIndexed = routeCategory
-    ? await findCategoryPage(routeCategory)
+    ? await findCategoryPage(routeCategory).then(Boolean, () => null)
     : null;
 
   if (isCategoryIndexed === false) {
@@ -1180,25 +1094,8 @@ export default async function decorate(block) {
     return;
   }
 
-  const allProducts =
-    await fetchProducts(jsonUrl);
-
-  if (!allProducts.length) {
-    renderBlockError(
-      block,
-      'No product data is available.',
-    );
-
-    return;
-  }
-
   const products =
-    allProducts.filter((product) => (
-      !category
-      || normalizeValue(
-        product.category,
-      ) === category
-    ));
+    await fetchProducts(category);
 
   if (!products.length) {
     renderBlockError(
@@ -1210,6 +1107,14 @@ export default async function decorate(block) {
 
     return;
   }
+
+  setStructuredData(
+    'itemlist',
+    createItemListSchema(
+      products,
+      category ? `${formatLabel(category)} products` : 'Products',
+    ),
+  );
 
   const wrapper =
     document.createElement('div');

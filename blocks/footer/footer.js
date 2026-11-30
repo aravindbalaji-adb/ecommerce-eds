@@ -16,5 +16,20 @@ export default async function decorate(block) {
   const footer = document.createElement('div');
   while (fragment.firstElementChild) footer.append(fragment.firstElementChild);
 
+  // sections: brand, shop, support, social, copyright
+  const [brand, shop, support, social, copy] = footer.children;
+  if (brand && shop && support && social && copy) {
+    brand.classList.add('footer-brand');
+    social.classList.add('footer-social');
+    shop.classList.add('footer-links');
+    support.classList.add('footer-links');
+    copy.classList.add('footer-copy');
+
+    const columns = document.createElement('div');
+    columns.className = 'footer-columns';
+    columns.append(brand, shop, support, social);
+    footer.prepend(columns);
+  }
+
   block.append(footer);
 }

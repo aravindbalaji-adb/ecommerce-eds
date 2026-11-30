@@ -12,10 +12,24 @@ function persist() {
   const user = getUser();
 
   user.cart = items.map(({
-    id, name, price, quantity, selected,
+    id, name, image, price, mrp, stock, attributes, quantity, selected,
   }) => ({
-    id, name, price, quantity, selected,
+    id, name, image, price, mrp, stock, attributes, quantity, selected,
   }));
+  saveUser(user);
+}
+
+// Adds one unit of a product variant, or increments it when it is already in the cart.
+export function addToCart(product) {
+  const user = getUser();
+  const existing = user.cart.find((item) => String(item.id) === String(product.id));
+
+  if (existing) {
+    Object.assign(existing, product, { quantity: existing.quantity + 1, selected: true });
+  } else {
+    user.cart.push({ ...product, quantity: 1, selected: true });
+  }
+
   saveUser(user);
 }
 
@@ -32,7 +46,7 @@ export function buyNow(product) {
   const existing = cart.find((item) => String(item.id) === String(product.id));
 
   if (existing) {
-    Object.assign(existing, { ...product, quantity: 1, selected: true });
+    Object.assign(existing, product, { quantity: 1, selected: true });
   } else {
     cart.push({ ...product, quantity: 1, selected: true });
   }
