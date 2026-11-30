@@ -203,13 +203,18 @@
   display: contents;
 }
 
+/* Sticky applies to the inner gallery, not the wrapper, so it cannot slide over the full-width specs below. */
 .section:has(> .product-gallery-block-wrapper)>.product-gallery-block-wrapper {
-  position: sticky;
-  top: var(--space-4, 1rem);
   grid-column: 1;
   grid-row: 2 / span 5;
+  align-self: stretch;
   order: 2;
   min-width: 0;
+}
+
+.section:has(> .product-gallery-block-wrapper)>.product-gallery-block-wrapper>.product-gallery-block {
+  position: sticky;
+  top: var(--space-4, 1rem);
 }
 
 .section:has(> .product-gallery-block-wrapper) .product-detail-topbar {
@@ -250,6 +255,13 @@
   min-width: 0;
 }
 
+.section:has(> .product-gallery-block-wrapper)>.product-specs-wrapper {
+  grid-column: 1 / -1;
+  grid-row: 7;
+  order: 8;
+  min-width: 0;
+}
+
 @media (width <=1023px) {
   .section:has(> .product-gallery-block-wrapper) {
     grid-template-columns: minmax(0, 1fr);
@@ -257,9 +269,13 @@
   }
 
   .section:has(> .product-gallery-block-wrapper)>.product-gallery-block-wrapper {
-    position: static;
     grid-column: auto;
     grid-row: auto;
+    align-self: auto;
+  }
+
+  .section:has(> .product-gallery-block-wrapper)>.product-gallery-block-wrapper>.product-gallery-block {
+    position: static;
   }
 
   .section:has(> .product-gallery-block-wrapper) .product-detail-topbar,
@@ -267,7 +283,8 @@
   .section:has(> .product-gallery-block-wrapper) .product-detail-actions,
   .section:has(> .product-gallery-block-wrapper) .product-detail-description,
   .section:has(> .product-gallery-block-wrapper)>.product-variants-wrapper,
-  .section:has(> .product-gallery-block-wrapper)>.product-highlights-wrapper {
+  .section:has(> .product-gallery-block-wrapper)>.product-highlights-wrapper,
+  .section:has(> .product-gallery-block-wrapper)>.product-specs-wrapper {
     grid-column: auto;
     grid-row: auto;
   }

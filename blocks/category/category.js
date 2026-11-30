@@ -191,22 +191,6 @@ async function fetchCategories() {
 }
  
 /**
- * Gets the JSON URL from the authored block.
- *
- * @param {HTMLElement} block Category block
- * @returns {string}
- */
-function getDataUrl(block) {
-  const link = block.querySelector('a[href]');
-
-  if (link?.href) {
-    return link.href;
-  }
-
-  return block.textContent.trim();
-}
-
-/**
  * Checks horizontal overflow.
  *
  * @param {HTMLElement} list Category list
@@ -301,9 +285,7 @@ function renderEmptyState(block) {
  * @param {HTMLElement} block Category block
  */
 export default async function decorate(block) {
-  const dataUrl = getDataUrl(block) || CATEGORY_INDEX_URL;
-
-  const categories = await fetchCategories(dataUrl);
+  const categories = await fetchCategories();
 
   if (!categories.length) {
     renderEmptyState(block);
