@@ -1,6 +1,6 @@
 import { createInput } from '../form-control/form-control.js';
 
-import { getQueryIndex } from '../../scripts/query-index.js';
+import { getCategoryList, getProductList } from '../../scripts/query-index-helper.js';
 
 const MAX_RESULTS = 10;
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -55,8 +55,6 @@ function createSearchIcon() {
 
   return icon;
 }
-const SUGGESTION_PATH = /^\/(category|product)\/([^/]+)$/;
-
 function slugToLabel(slug) {
   return decodeURIComponent(slug)
     .split('-')
@@ -64,17 +62,42 @@ function slugToLabel(slug) {
     .join(' ');
 }
 
-async function loadSuggestions() {
-  const data = await getQueryIndex();
+function mapSuggestionEntry(entry, type) {
+  const categoryPath = type === 'category' && entry.slug
+    ? `/category/${entry.slug}`
+    : '';
+  const path = String(entry.path || entry.link || categoryPath).trim();
+  const segments = path.split('/').filter(Boolean);
+  const isCategory = type === 'category'
+    && segments.length === 2
+    && segments[0] === 'category';
+  const isProduct = type === 'product'
+    && ((segments.length === 2 && segments[0] === 'product')
+      || (segments.length >= 2 && segments[0] === 'products'));
 
-  return data.reduce((suggestions, { path }) => {
-    const match = SUGGESTION_PATH.exec(path);
-    if (match) {
-      const [, type, slug] = match;
-      suggestions.push({ path, type, label: slugToLabel(slug) });
-    }
-    return suggestions;
-  }, []);
+  if (!isCategory && !isProduct) {
+    return null;
+  }
+
+  const slug = segments[segments.length - 1];
+
+  return {
+    path,
+    type,
+    label: String(entry.name || entry.title || slugToLabel(slug)).trim(),
+  };
+}
+
+async function loadSuggestions() {
+  const [products, categories] = await Promise.all([
+    getProductList(),
+    getCategoryList(),
+  ]);
+
+  return [
+    ...categories.map((entry) => mapSuggestionEntry(entry, 'category')),
+    ...products.map((entry) => mapSuggestionEntry(entry, 'product')),
+  ].filter(Boolean);
 }
 
 function findSuggestions(suggestions, term) {

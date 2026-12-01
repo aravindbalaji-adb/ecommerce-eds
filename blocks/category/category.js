@@ -1,6 +1,6 @@
 import { createButton } from '../button/button.js';
 import { getCategoryUrl } from '../../scripts/routes.js';
-import { getQueryIndex } from '../../scripts/query-index.js';
+import { getCategoryList } from '../../scripts/query-index-helper.js';
 
 const SCROLL_TOLERANCE = 2;
 const MIN_SCROLL_AMOUNT = 200;
@@ -70,7 +70,7 @@ function createCategoryItem(category) {
   const categoryName = String(name).trim();
   const imageUrl = String(imageUrlValue).trim();
 
-  // query-index.json also lists non-category pages with empty category fields.
+  // Ignore non-category rows if the endpoint includes any.
   if (!categoryName) {
     return null;
   }
@@ -175,10 +175,10 @@ function createNavigationButton(direction, label) {
  */
 async function fetchCategories() {
   try {
-    const data = await getQueryIndex();
+    const data = await getCategoryList();
 
     return data
-      .filter((item) => /^\/category\/[^/]+\/?$/.test(item.path || '')
+      .filter((item) => (!item.path || /^\/category\/[^/]+\/?$/.test(item.path))
         && String(item.name || '').trim()
         && isEnabled(item.enabled))
       .sort(compareBySortOrder);

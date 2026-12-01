@@ -391,8 +391,9 @@
 
 .product-list .product-card-media img {
   display: block;
-  width: 82%;
+  width: auto;
   height: 82%;
+  max-width: 82%;
   object-fit: contain;
   object-position: center;
   mix-blend-mode: multiply;

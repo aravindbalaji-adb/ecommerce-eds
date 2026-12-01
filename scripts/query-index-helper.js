@@ -1,0 +1,105 @@
+const PRODUCT_LIST_URL = '/product-list.json';
+const CATEGORY_LIST_URL = '/category-list.json';
+
+const listPromises = new Map();
+
+/**
+ * Loads and caches pages from a product or category JSON list endpoint.
+ *
+ * @param {string} endpoint JSON endpoint
+ * @returns {Promise<Object[]>}
+ */
+function loadList(endpoint) {
+  if (!listPromises.has(endpoint)) {
+    const request = readAllEntries(endpoint).catch((error) => {
+      listPromises.delete(endpoint);
+      throw error;
+    });
+
+    listPromises.set(endpoint, request);
+  }
+
+  return listPromises.get(endpoint);
+}
+
+async function readAllEntries(endpoint) {
+  const entries = [];
+  let total = 0;
+
+  do {
+    const url = new URL(endpoint, window.location.origin);
+
+    if (entries.length) {
+      url.searchParams.set('offset', String(entries.length));
+    }
+
+    // eslint-disable-next-line no-await-in-loop
+    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+
+    if (!response.ok) {
+      throw new Error(`List request failed for ${endpoint}: ${response.status}`);
+    }
+
+    // eslint-disable-next-line no-await-in-loop
+    const json = await response.json();
+    const batch = Array.isArray(json) ? json : (Array.isArray(json.data) ? json.data : []);
+
+    if (!batch.length) {
+      break;
+    }
+
+    entries.push(...batch);
+    total = Number(json.total) || 0;
+  } while (entries.length < total);
+
+  return entries;
+}
+
+async function getList(endpoint, label) {
+  try {
+    return await loadList(endpoint);
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error(`Unable to load ${label}.`, error);
+
+    return [];
+  }
+}
+
+/**
+ * Returns all product records from /product-list.json.
+ *
+ * @returns {Promise<Object[]>}
+ */
+export function getProductList() {
+  return getList(PRODUCT_LIST_URL, 'product list');
+}
+
+/**
+ * Returns all category records from /category-list.json.
+ *
+ * @returns {Promise<Object[]>}
+ */
+export function getCategoryList() {
+  return getList(CATEGORY_LIST_URL, 'category list');
+}
+
+/**
+ * Finds a category record by slug.
+ *
+ * @param {string} slug Category slug
+ * @returns {Promise<Object|null>}
+ */
+export async function findCategoryPage(slug) {
+  if (!slug) {
+    return null;
+  }
+
+  const path = `/category/${slug}`.replace(/\/+$/, '');
+  const categories = await getCategoryList();
+
+  return categories.find((category) => (
+    String(category.path || '').replace(/\/+$/, '') === path
+    || String(category.slug || '').trim() === slug
+  )) || null;
+}

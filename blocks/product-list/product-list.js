@@ -17,7 +17,7 @@ import toNumber, {
 } from '../../scripts/product-utils.js';
 import { setStructuredData } from '../../scripts/seo.js';
 import { createFilters, filterProducts } from './filters.js';
-import { findCategoryPage, getQueryIndex } from '../../scripts/query-index.js';
+import { findCategoryPage, getProductList } from '../../scripts/query-index-helper.js';
 
 const SORT_OPTIONS = [
   {
@@ -89,10 +89,10 @@ function formatLabel(value) {
 }
 
 /**
- * Returns true when a query-index entry belongs to the category page.
+ * Returns true when a product-list entry belongs to the category page.
  * Matches the category field (e.g. "mobile") or the /products/<category>/ path.
  *
- * @param {Object} entry Query index entry
+ * @param {Object} entry Product-list entry
  * @param {string} category Normalized category slug from the URL
  * @returns {boolean}
  */
@@ -106,8 +106,8 @@ function matchesCategory(entry, category) {
 }
 
 /**
- * Converts a query-index entry into the product shape used by cards and filters.
- * When a discounted price exists it is the selling price and the regular price is struck through.
+ * Converts a product-list entry into the product shape used by cards and filters.
+ * Offer metadata takes precedence over the legacy discounted-price field.
  *
  * @param {Object} entry Query index entry
  * @returns {Object}
@@ -115,10 +115,12 @@ function matchesCategory(entry, category) {
 function mapIndexEntry(entry) {
   const productId = String(entry['product-id']).trim();
   const regularPrice = toAmount(entry.price);
-  const discountedPrice = toAmount(entry['discounted-price']);
+  const discountedPrice = toAmount(entry['offer-price'])
+    || toAmount(entry['discounted-price']);
   const hasDiscount = discountedPrice > 0 && regularPrice > discountedPrice;
   const discount = hasDiscount
-    ? Math.round(((regularPrice - discountedPrice) / regularPrice) * 100)
+    ? (toAmount(entry['offer-percentage'])
+      || Math.round(((regularPrice - discountedPrice) / regularPrice) * 100))
     : 0;
 
   return {
@@ -126,7 +128,7 @@ function mapIndexEntry(entry) {
     'product-id': productId,
     slug: entry.slug || '',
     path: entry.path,
-    title: entry.title || '',
+    title: entry.name || entry.title || '',
     subtitle: entry.subtitle || '',
     brand: entry.brand || '',
     category: entry.category || '',
@@ -143,13 +145,13 @@ function mapIndexEntry(entry) {
 }
 
 /**
- * Fetches the products of a category (or all products) from the query index.
+ * Fetches the products of a category (or all products) from the product list.
  *
  * @param {string} category Normalized category slug, or an empty string for all products
  * @returns {Promise<Object[]>}
  */
 async function fetchProducts(category) {
-  const entries = await getQueryIndex();
+  const entries = await getProductList();
 
   return entries
     .filter((entry) => (
@@ -194,7 +196,7 @@ function createItemListSchema(products, name) {
  * /category/mobiles
  * /products?category=mobiles
  *
- * Products come from /query-index.json.
+ * Products come from /product-list.json.
  *
  * @param {HTMLElement} block Product List block
  * @returns {{ category: string }}
@@ -650,7 +652,18 @@ function createProductCard(product) {
     content.append(title);
   }
 
+  if (product.subtitle) {
+    const subtitle =
+      document.createElement('p');
 
+    subtitle.className =
+      'product-card-subtitle';
+
+    subtitle.textContent =
+      product.subtitle;
+
+    content.append(subtitle);
+  }
 
   const pricing =
     createPricing(product);

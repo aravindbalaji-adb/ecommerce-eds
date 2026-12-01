@@ -263,7 +263,7 @@ async function inlineButtonIcons(main) {
 
 /**
  * Adds a product list block to an empty /category/<slug> page.
- * The block reads the category from the URL and filters the query index.
+ * The block reads the category from the URL and filters the product list.
  * @param {Element} main The main element
  */
 function buildCategoryListing(main) {

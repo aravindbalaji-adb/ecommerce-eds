@@ -13,10 +13,7 @@ export function createProductListBreadcrumb(category, categoryLabel) {
   return createBreadcrumb([
     { label: 'Home', href: '/' },
     ...(category
-      ? [
-        { label: 'Products', href: '/products' },
-        { label: categoryLabel },
-      ]
+      ? [{ label: categoryLabel || formatCategoryLabel(category) }]
       : [{ label: 'Products' }]),
   ]);
 }

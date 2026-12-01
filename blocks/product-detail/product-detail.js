@@ -40,19 +40,21 @@ function readProduct() {
 
   const [, category = ''] = window.location.pathname.split('/').filter(Boolean);
   const mrp = toAmount(getPageMeta('price'));
+  const offerPrice = toAmount(getPageMeta('offer-price'));
 
   return {
     id,
     slug: getPageMeta('slug'),
     category: normalizeValue(category),
-    title: getProductName(document.title),
+    title: getPageMeta('name') || getProductName(document.title),
     subtitle: getPageMeta('subtitle'),
     brand: getPageMeta('brand'),
     description: getPageMeta('description'),
     subCategory: getPageMeta('sub-category'),
     currency: getPageMeta('currency') || 'INR',
     mrp,
-    selling: toAmount(getPageMeta('discounted-price')) || mrp,
+    selling: offerPrice || toAmount(getPageMeta('discounted-price')) || mrp,
+    offerPercentage: toAmount(getPageMeta('offer-percentage')),
     rating: getPageMeta('rating'),
     reviews: getPageMeta('reviews'),
     stockStatus: getPageMeta('stock-status'),
@@ -67,8 +69,13 @@ function readProduct() {
  */
 function resolveView(product, variant) {
   const selling = variant?.price || product.selling;
-  const discount = product.mrp > selling
+  const calculatedDiscount = product.mrp > selling
     ? Math.round(((product.mrp - selling) / product.mrp) * 100)
+    : 0;
+  const discount = product.mrp > selling
+    ? (variant?.price
+      ? calculatedDiscount
+      : (product.offerPercentage || calculatedDiscount))
     : 0;
   let inStock = true;
 
