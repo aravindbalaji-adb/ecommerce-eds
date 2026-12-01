@@ -355,6 +355,29 @@ header nav .nav-tools {
   transition: background-color 160ms ease, color 160ms ease;
 }
 
+.header-wrapper nav .nav-tools .default-content-wrapper > p > a[data-count] {
+  position: relative;
+}
+
+.header-wrapper nav .nav-tools .default-content-wrapper > p > a[data-count]:not([data-count='0'])::after {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  right: calc(var(--space-1) * -1);
+  display: grid;
+  min-width: var(--space-5);
+  height: var(--space-5);
+  padding-inline: var(--space-1);
+  place-items: center;
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  content: attr(data-count);
+  font-size: var(--body-font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+}
+
 .header-wrapper nav .nav-sections .default-content-wrapper > ul > li > a {
   display: inline-flex;
   align-items: center;

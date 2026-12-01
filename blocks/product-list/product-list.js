@@ -18,6 +18,7 @@ import toNumber, {
 import { setStructuredData } from '../../scripts/seo.js';
 import { createFilters, filterProducts } from './filters.js';
 import { findCategoryPage, getProductList } from '../../scripts/query-index-helper.js';
+import { isFavorite, setFavorite } from '../../scripts/user-store.js';
 
 const SORT_OPTIONS = [
   {
@@ -511,10 +512,22 @@ function createWishlistButton(product) {
   button.className =
     'product-card-wishlist';
 
+  const isActive = isFavorite(product.id);
+
   button.setAttribute(
     'aria-pressed',
-    'false',
+    String(isActive),
   );
+
+  button.setAttribute(
+    'aria-label',
+    isActive
+      ? `Remove ${product.title || 'product'} from wishlist`
+      : `Add ${product.title || 'product'} to wishlist`,
+  );
+
+  button.textContent =
+    isActive ? 'â™¥' : 'â™¡';
 
   button.addEventListener(
     'click',
@@ -541,6 +554,11 @@ function createWishlistButton(product) {
 
       button.textContent =
         nextState ? 'â™¥' : 'â™¡';
+
+      setFavorite({
+        ...product,
+        image: product.image || product['image-url'] || '',
+      }, nextState);
     },
   );
 

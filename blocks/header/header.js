@@ -1,8 +1,38 @@
 import { getMetadata } from '../../scripts/aem.js';
+import { getUser } from '../../scripts/user-store.js';
 import { loadFragment } from '../fragment/fragment.js';
 
 // media query match that indicates mobile/tablet width
 const isDesktop = window.matchMedia('(min-width: 900px)');
+
+function updateLinkCount(link, count) {
+  if (!link) return;
+
+  const label = link.title || link.textContent.trim();
+  const itemLabel = count === 1 ? 'item' : 'items';
+
+  link.dataset.count = count > 99 ? '99+' : String(count);
+  link.setAttribute(
+    'aria-label',
+    count ? `${label}, ${count} ${itemLabel}` : label,
+  );
+}
+
+function updateHeaderCounts(nav) {
+  const user = getUser();
+  const favoriteLink = nav.querySelector(
+    '.nav-tools a[title="Favorite"], .nav-tools a[title="Favourite"], '
+      + '.nav-tools a[href*="type=favorite"], .nav-tools a[href*="type=favourite"]',
+  );
+  const cartLink = nav.querySelector('.nav-tools a[title="Cart"], .nav-tools a[href$="/cart"]');
+  const cartCount = user.cart.reduce((total, item) => {
+    const quantity = Number(item.quantity);
+    return total + (Number.isFinite(quantity) && quantity > 0 ? quantity : 1);
+  }, 0);
+
+  updateLinkCount(favoriteLink, user.favorites.length);
+  updateLinkCount(cartLink, cartCount);
+}
 
 function closeOnEscape(e) {
   if (e.code === 'Escape') {
@@ -168,4 +198,11 @@ export default async function decorate(block) {
   navWrapper.className = 'nav-wrapper';
   navWrapper.append(nav);
   block.append(navWrapper);
+
+  const updateCounts = () => updateHeaderCounts(nav);
+  updateCounts();
+  document.addEventListener('user:change', updateCounts);
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'user') updateCounts();
+  });
 }
