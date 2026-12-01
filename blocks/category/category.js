@@ -170,12 +170,12 @@ function createNavigationButton(direction, label) {
 /**
  * Fetches enabled category data, ordered by "sort-order".
  *
- * @param {string} url JSON endpoint
+ * @param {string} source JSON endpoint
  * @returns {Promise<Object[]>}
  */
-async function fetchCategories() {
+async function fetchCategories(source) {
   try {
-    const data = await getCategoryList();
+    const data = await getCategoryList(source);
 
     return data
       .filter((item) => (!item.path || /^\/category\/[^/]+\/?$/.test(item.path))
@@ -285,7 +285,16 @@ function renderEmptyState(block) {
  * @param {HTMLElement} block Category block
  */
 export default async function decorate(block) {
-  const categories = await fetchCategories();
+  const source = block.querySelector('a[href]')?.getAttribute('href')?.trim();
+
+  if (!source) {
+    // eslint-disable-next-line no-console
+    console.error('Category block is missing its category-list URL.');
+    renderEmptyState(block);
+    return;
+  }
+
+  const categories = await fetchCategories(source);
 
   if (!categories.length) {
     renderEmptyState(block);

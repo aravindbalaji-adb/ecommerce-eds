@@ -76,12 +76,18 @@ export function getProductList() {
 }
 
 /**
- * Returns all category records from /category-list.json.
+ * Returns all category records from a category list endpoint.
  *
+ * @param {string} endpoint JSON endpoint
  * @returns {Promise<Object[]>}
  */
-export function getCategoryList() {
-  return getList(CATEGORY_LIST_URL, 'category list');
+export function getCategoryList(endpoint) {
+  console.log("endpoint: ", endpoint);
+  if (!endpoint) {
+    throw new Error('Category list endpoint is required.');
+  }
+
+  return getList(endpoint, 'category list');
 }
 
 /**
@@ -96,7 +102,7 @@ export async function findCategoryPage(slug) {
   }
 
   const path = `/category/${slug}`.replace(/\/+$/, '');
-  const categories = await getCategoryList();
+  const categories = await getCategoryList(CATEGORY_LIST_URL);
 
   return categories.find((category) => (
     String(category.path || '').replace(/\/+$/, '') === path
