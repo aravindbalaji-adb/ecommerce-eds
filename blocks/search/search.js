@@ -2,9 +2,12 @@ import {
   createOptimizedPicture,
   decorateIcons,
 } from '../../scripts/aem.js';
-import { fetchPlaceholders } from '../../scripts/placeholders.js';
 
 const searchParams = new URLSearchParams(window.location.search);
+const searchPlaceholders = {
+  searchNoResults: 'No results found.',
+  searchPlaceholder: 'Search products',
+};
 
 function findNextHeading(el) {
   let preceedingEl = el.parentElement.previousElement || el.parentElement.parentElement;
@@ -83,7 +86,7 @@ export async function fetchData(source) {
   return json.data;
 }
 
-function renderResult(result, searchTerms, titleTag) {
+function renderResult(result, searchTerms, titleTag, isDropdown) {
   const li = document.createElement('li');
   const a = document.createElement('a');
   a.href = result.path;
@@ -94,17 +97,40 @@ function renderResult(result, searchTerms, titleTag) {
     wrapper.append(pic);
     a.append(wrapper);
   }
-  if (result.title) {
+  const resultTitle = isDropdown ? result.name || result.title : result.title;
+  if (resultTitle) {
     const title = document.createElement(titleTag);
     title.className = 'search-result-title';
-    const link = document.createElement('a');
-    link.href = result.path;
-    link.textContent = result.title;
-    highlightTextElements(searchTerms, [link]);
-    title.append(link);
+    if (isDropdown) {
+      title.textContent = resultTitle;
+      highlightTextElements(searchTerms, [title]);
+    } else {
+      const link = document.createElement('a');
+      link.href = result.path;
+      link.textContent = resultTitle;
+      highlightTextElements(searchTerms, [link]);
+      title.append(link);
+    }
     a.append(title);
   }
-  if (result.description) {
+
+  if (isDropdown) {
+    const pathSegments = String(result.path || '').split('/').filter(Boolean);
+    const category = result.category
+      || (['products', 'category'].includes(pathSegments[0]) ? pathSegments[1] : '');
+
+    if (category) {
+      const categoryLabel = String(category).toLowerCase() === 'mobile'
+        ? 'Mobiles'
+        : String(category)
+          .replace(/-/g, ' ')
+          .replace(/\b\w/g, (letter) => letter.toUpperCase());
+      const categoryLine = document.createElement('p');
+      categoryLine.textContent = `in ${categoryLabel}`;
+      highlightTextElements(searchTerms, [categoryLine]);
+      a.append(categoryLine);
+    }
+  } else if (result.description) {
     const description = document.createElement('p');
     description.textContent = result.description;
     highlightTextElements(searchTerms, [description]);
@@ -137,7 +163,12 @@ async function renderResults(block, config, filteredData, searchTerms) {
   if (filteredData.length) {
     searchResults.classList.remove('no-results');
     filteredData.forEach((result) => {
-      const li = renderResult(result, searchTerms, headingTag);
+      const li = renderResult(
+        result,
+        searchTerms,
+        headingTag,
+        block.classList.contains('search-dropdown'),
+      );
       searchResults.append(li);
     });
   } else {
@@ -152,15 +183,18 @@ function compareFound(hit1, hit2) {
   return hit1.minIdx - hit2.minIdx;
 }
 
-function filterData(searchTerms, data) {
+function filterData(searchTerms, data, isDropdown) {
   const foundInHeader = [];
   const foundInMeta = [];
 
   data.forEach((result) => {
     let minIdx = -1;
+    const header = isDropdown
+      ? result.header || result.name || result.title || ''
+      : result.header || result.title || '';
 
     searchTerms.forEach((term) => {
-      const idx = (result.header || result.title).toLowerCase().indexOf(term);
+      const idx = header.toLowerCase().indexOf(term);
       if (idx < 0) return;
       if (minIdx < idx) minIdx = idx;
     });
@@ -170,7 +204,19 @@ function filterData(searchTerms, data) {
       return;
     }
 
-    const metaContents = `${result.title} ${result.description} ${result.path.split('/').pop()}`.toLowerCase();
+    const dropdownMetaContents = [
+      result.title,
+      result.name,
+      result.category,
+      result.description,
+      result.path,
+    ].filter(Boolean).join(' ').toLowerCase();
+    const defaultMetaContents = [
+      result.title,
+      result.description,
+      String(result.path || '').split('/').pop(),
+    ].filter(Boolean).join(' ').toLowerCase();
+    const metaContents = isDropdown ? dropdownMetaContents : defaultMetaContents;
     searchTerms.forEach((term) => {
       const idx = metaContents.indexOf(term);
       if (idx < 0) return;
@@ -204,7 +250,7 @@ async function handleSearch(e, block, config) {
   const searchTerms = searchValue.toLowerCase().split(/\s+/).filter((term) => !!term);
 
   const data = await fetchData(config.source);
-  const filteredData = filterData(searchTerms, data);
+  const filteredData = filterData(searchTerms, data, block.classList.contains('search-dropdown'));
   await renderResults(block, config, filteredData, searchTerms);
 }
 
@@ -257,11 +303,10 @@ function searchBox(block, config) {
 }
 
 export default async function decorate(block) {
-  const placeholders = await fetchPlaceholders();
   const source = block.querySelector('a[href]') ? block.querySelector('a[href]').href : '/query-index.json';
   block.innerHTML = '';
   block.append(
-    searchBox(block, { source, placeholders }),
+    searchBox(block, { source, placeholders: searchPlaceholders }),
     searchResultsContainer(block),
   );
 
