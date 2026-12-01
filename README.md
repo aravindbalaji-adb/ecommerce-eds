@@ -54,3 +54,43 @@ design-system/
 │   └── utilities/
 │       ├── layout.css
 │       └── utilities.css
+
+
+
+# Accordion Block
+
+## Author Guidelines
+
+- **Block name:** `accordion`
+- Add an **Accordion Title**.
+- Below the title, add a **2-column content row**:
+  - **Column 1:** Image
+  - **Column 2:** Description / Content
+- Repeat the same structure for each accordion item.
+
+## Example
+
+| Accordion |
+|---|
+| iphone arrow |
+
+| Image | Content |
+|---|---|
+| iPhone Image | iphone17 |
+
+| oneplus arrow |
+
+| Image | Content |
+|---|---|
+| OnePlus Image | oneplus |
+
+## Structure
+
+Title → Image + Content → Title → Image + Content
+
+## Notes
+
+- Every title must have a content row.
+- Keep the image in the first column.
+- Keep the description/content in the second column.
+- Preview the accordion before publishing.
