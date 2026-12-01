@@ -1,281 +1,284 @@
-import { createInput } from '../form-control/form-control.js';
+// import { createInput } from '../form-control/form-control.js';
 
-import { getCategoryList, getProductList } from '../../scripts/query-index-helper.js';
+// import { getCategoryList, getProductList } from '../../scripts/query-index-helper.js';
 
-const MAX_RESULTS = 10;
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+// const MAX_RESULTS = 10;
+// const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-let inputId = 0;
-function createSearchIcon() {
-  const icon = document.createElement('span');
+// let inputId = 0;
+// function createSearchIcon() {
+//   const icon = document.createElement('span');
 
-  icon.className = 'search-icon';
-  icon.setAttribute('aria-hidden', 'true');
+//   icon.className = 'search-icon';
+//   icon.setAttribute('aria-hidden', 'true');
 
-  const svg = document.createElementNS(
-    SVG_NAMESPACE,
-    'svg',
-  );
+//   const svg = document.createElementNS(
+//     SVG_NAMESPACE,
+//     'svg',
+//   );
 
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '24');
-  svg.setAttribute('height', '24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.75');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('focusable', 'false');
+//   svg.setAttribute('viewBox', '0 0 24 24');
+//   svg.setAttribute('width', '24');
+//   svg.setAttribute('height', '24');
+//   svg.setAttribute('fill', 'none');
+//   svg.setAttribute('stroke', 'currentColor');
+//   svg.setAttribute('stroke-width', '1.75');
+//   svg.setAttribute('stroke-linecap', 'round');
+//   svg.setAttribute('stroke-linejoin', 'round');
+//   svg.setAttribute('focusable', 'false');
 
-  const lens = document.createElementNS(
-    SVG_NAMESPACE,
-    'circle',
-  );
+//   const lens = document.createElementNS(
+//     SVG_NAMESPACE,
+//     'circle',
+//   );
 
-  lens.setAttribute('cx', '10.8');
-  lens.setAttribute('cy', '10.8');
-  lens.setAttribute('r', '7.3');
+//   lens.setAttribute('cx', '10.8');
+//   lens.setAttribute('cy', '10.8');
+//   lens.setAttribute('r', '7.3');
 
-  const handle = document.createElementNS(
-    SVG_NAMESPACE,
-    'path',
-  );
+//   const handle = document.createElementNS(
+//     SVG_NAMESPACE,
+//     'path',
+//   );
 
-  handle.setAttribute(
-    'd',
-    'm16.2 16.2 4.8 4.8',
-  );
+//   handle.setAttribute(
+//     'd',
+//     'm16.2 16.2 4.8 4.8',
+//   );
 
-  svg.append(
-    lens,
-    handle,
-  );
+//   svg.append(
+//     lens,
+//     handle,
+//   );
 
-  icon.append(svg);
+//   icon.append(svg);
 
-  return icon;
-}
-function slugToLabel(slug) {
-  return decodeURIComponent(slug)
-    .split('-')
-    .map((word) => (/\d/.test(word) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1)))
-    .join(' ');
-}
+//   return icon;
+// }
+// function slugToLabel(slug) {
+//   return decodeURIComponent(slug)
+//     .split('-')
+//     .map((word) => (/\d/.test(word) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1)))
+//     .join(' ');
+// }
 
-function mapSuggestionEntry(entry, type) {
-  const categoryPath = type === 'category' && entry.slug
-    ? `/category/${entry.slug}`
-    : '';
-  const path = String(entry.path || entry.link || categoryPath).trim();
-  const segments = path.split('/').filter(Boolean);
-  const isCategory = type === 'category'
-    && segments.length === 2
-    && segments[0] === 'category';
-  const isProduct = type === 'product'
-    && ((segments.length === 2 && segments[0] === 'product')
-      || (segments.length >= 2 && segments[0] === 'products'));
+// function mapSuggestionEntry(entry, type) {
+//   const categoryPath = type === 'category' && entry.slug
+//     ? `/category/${entry.slug}`
+//     : '';
+//   const path = String(entry.path || entry.link || categoryPath).trim();
+//   const segments = path.split('/').filter(Boolean);
+//   const isCategory = type === 'category'
+//     && segments.length === 2
+//     && segments[0] === 'category';
+//   const isProduct = type === 'product'
+//     && ((segments.length === 2 && segments[0] === 'product')
+//       || (segments.length >= 2 && segments[0] === 'products'));
 
-  if (!isCategory && !isProduct) {
-    return null;
-  }
+//   if (!isCategory && !isProduct) {
+//     return null;
+//   }
 
-  const slug = segments[segments.length - 1];
+//   const slug = segments[segments.length - 1];
 
-  return {
-    path,
-    type,
-    label: String(entry.name || entry.title || slugToLabel(slug)).trim(),
-  };
-}
+//   return {
+//     path,
+//     type,
+//     label: String(entry.name || entry.title || slugToLabel(slug)).trim(),
+//   };
+// }
 
-async function loadSuggestions() {
-  const [products, categories] = await Promise.all([
-    getProductList(),
-    getCategoryList(),
-  ]);
+// async function loadSuggestions() {
+//   const [products, categories] = await Promise.all([
+//     getProductList(),
+//     getCategoryList(),
+//   ]);
 
-  return [
-    ...categories.map((entry) => mapSuggestionEntry(entry, 'category')),
-    ...products.map((entry) => mapSuggestionEntry(entry, 'product')),
-  ].filter(Boolean);
-}
+//   return [
+//     ...categories.map((entry) => mapSuggestionEntry(entry, 'category')),
+//     ...products.map((entry) => mapSuggestionEntry(entry, 'product')),
+//   ].filter(Boolean);
+// }
 
-function findSuggestions(suggestions, term) {
-  const query = term.toLowerCase();
-  return suggestions
-    .filter(({ label }) => label.toLowerCase().includes(query))
-    .slice(0, MAX_RESULTS);
-}
+// function findSuggestions(suggestions, term) {
+//   const query = term.toLowerCase();
+//   return suggestions
+//     .filter(({ label }) => label.toLowerCase().includes(query))
+//     .slice(0, MAX_RESULTS);
+// }
 
-function createSuggestion({ path, type, label }) {
-  const item = document.createElement('li');
-  const link = document.createElement('a');
-  link.className = 'search-result';
-  link.href = path;
+// function createSuggestion({ path, type, label }) {
+//   const item = document.createElement('li');
+//   const link = document.createElement('a');
+//   link.className = 'search-result';
+//   link.href = path;
 
-  const name = document.createElement('span');
-  name.className = 'search-result-name';
-  name.textContent = label;
+//   const name = document.createElement('span');
+//   name.className = 'search-result-name';
+//   name.textContent = label;
 
-  const kind = document.createElement('span');
-  kind.className = 'search-result-type';
-  kind.textContent = type === 'category' ? 'Category' : 'Product';
+//   const kind = document.createElement('span');
+//   kind.className = 'search-result-type';
+//   kind.textContent = type === 'category' ? 'Category' : 'Product';
 
-  link.append(name, kind);
-  item.append(link);
-  return item;
-}
+//   link.append(name, kind);
+//   item.append(link);
+//   return item;
+// }
 
-export default function decorate(block) {
-  inputId += 1;
+// export default function decorate(block) {
+//   console.log("block: ", block);
+//   inputId += 1;
 
-  const inputElementId =
-    `search-input-${inputId}`;
+//   const inputElementId =
+//     `search-input-${inputId}`;
 
-  const statusElementId =
-    `search-status-${inputId}`;
+//   const statusElementId =
+//     `search-status-${inputId}`;
 
-  const form = document.createElement('form');
+//   const form = document.createElement('form');
 
-  form.className = 'search-form';
-  form.setAttribute('role', 'search');
-  form.noValidate = true;
+//   form.className = 'search-form';
+//   form.setAttribute('role', 'search');
+//   form.noValidate = true;
 
-  const label = document.createElement('label');
+//   const label = document.createElement('label');
 
-  label.className =
-    'search-label visually-hidden';
+//   label.className =
+//     'search-label visually-hidden';
 
-  label.htmlFor = inputElementId;
+//   label.htmlFor = inputElementId;
 
-  label.textContent =
-    'Search products, brands, and more';
+//   label.textContent =
+//     'Search products, brands, and more';
 
-  const searchField =
-    document.createElement('div');
+//   const searchField =
+//     document.createElement('div');
 
-  searchField.className =
-    'search-field sm';
+//   searchField.className =
+//     'search-field sm';
 
-  const icon = createSearchIcon();
+//   const icon = createSearchIcon();
 
-  const { input } = createInput({
-    id: inputElementId,
-    name: 'search',
-    type: 'search',
-    placeholder:
-      'Search for Products, Brands and More',
-    ariaLabel:
-      'Search products, brands, and more',
-    autocomplete: 'off',
-  });
+//   const { input } = createInput({
+//     id: inputElementId,
+//     name: 'search',
+//     type: 'search',
+//     placeholder:
+//       'Search for Products, Brands and More',
+//     ariaLabel:
+//       'Search products, brands, and more',
+//     autocomplete: 'off',
+//   });
 
-  input.spellcheck = false;
-  input.enterKeyHint = 'search';
+//   input.spellcheck = false;
+//   input.enterKeyHint = 'search';
 
-  input.setAttribute(
-    'aria-describedby',
-    statusElementId,
-  );
+//   input.setAttribute(
+//     'aria-describedby',
+//     statusElementId,
+//   );
 
-  const submit =
-    document.createElement('button');
+//   const submit =
+//     document.createElement('button');
 
-  submit.className = 'visually-hidden';
-  submit.type = 'submit';
-  submit.textContent = 'Search';
+//   submit.className = 'visually-hidden';
+//   submit.type = 'submit';
+//   submit.textContent = 'Search';
 
-  const panel =
-    document.createElement('div');
+//   const panel =
+//     document.createElement('div');
 
-  panel.className = 'search-results';
-  panel.hidden = true;
+//   panel.className = 'search-results';
+//   panel.hidden = true;
 
-  const list =
-    document.createElement('ul');
+//   const list =
+//     document.createElement('ul');
 
-  list.className = 'search-list';
+//   list.className = 'search-list';
 
-  list.setAttribute(
-    'aria-label',
-    'Search suggestions',
-  );
+//   list.setAttribute(
+//     'aria-label',
+//     'Search suggestions',
+//   );
 
-  const status =
-    document.createElement('p');
+//   const status =
+//     document.createElement('p');
 
-  status.id = statusElementId;
-  status.className = 'search-status';
-  status.setAttribute('role', 'status');
-  status.setAttribute('aria-live', 'polite');
+//   status.id = statusElementId;
+//   status.className = 'search-status';
+//   status.setAttribute('role', 'status');
+//   status.setAttribute('aria-live', 'polite');
 
-  panel.append(list, status);
+//   panel.append(list, status);
 
-  searchField.append(
-    icon,
-    input,
-  );
+//   searchField.append(
+//     icon,
+//     input,
+//   );
 
-  form.append(
-    label,
-    searchField,
-    submit,
-  );
+//   form.append(
+//     label,
+//     searchField,
+//     submit,
+//   );
 
-  block.replaceChildren(
-    form,
-    panel,
-  );
 
-  let matches = [];
 
-  const clearResults = () => {
-    matches = [];
-    list.replaceChildren();
-    status.textContent = '';
-    panel.hidden = true;
-  };
+//   block.replaceChildren(
+//     form,
+//     panel,
+//   );
 
-  const showResults = (term, found) => {
-    matches = found;
-    list.replaceChildren(...found.map(createSuggestion));
-    status.textContent = found.length ? '' : `No record found for "${term}"`;
-    panel.hidden = false;
-  };
+//   let matches = [];
 
-  const updateResults = async () => {
-    const term = input.value.trim();
-    if (!term) {
-      clearResults();
-      return;
-    }
+//   const clearResults = () => {
+//     matches = [];
+//     list.replaceChildren();
+//     status.textContent = '';
+//     panel.hidden = true;
+//   };
 
-    const found = findSuggestions(await loadSuggestions(), term);
-    if (input.value.trim() !== term) return;
+//   const showResults = (term, found) => {
+//     matches = found;
+//     list.replaceChildren(...found.map(createSuggestion));
+//     status.textContent = found.length ? '' : `No record found for "${term}"`;
+//     panel.hidden = false;
+//   };
 
-    showResults(term, found);
-  };
+//   const updateResults = async () => {
+//     const term = input.value.trim();
+//     if (!term) {
+//       clearResults();
+//       return;
+//     }
 
-  input.addEventListener('input', updateResults);
+//     const found = findSuggestions(await loadSuggestions(), term);
+//     if (input.value.trim() !== term) return;
 
-  input.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') clearResults();
-  });
+//     showResults(term, found);
+//   };
 
-  document.addEventListener('click', (event) => {
-    if (!block.contains(event.target)) clearResults();
-  });
+//   input.addEventListener('input', updateResults);
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const term = input.value.trim();
-    if (!term) return;
+//   input.addEventListener('keydown', (event) => {
+//     if (event.key === 'Escape') clearResults();
+//   });
 
-    if (!matches.length) {
-      showResults(term, findSuggestions(await loadSuggestions(), term));
-    }
-    if (matches.length) {
-      window.location.assign(matches[0].path);
-    }
-  });
-}
+//   document.addEventListener('click', (event) => {
+//     if (!block.contains(event.target)) clearResults();
+//   });
+
+//   form.addEventListener('submit', async (event) => {
+//     event.preventDefault();
+//     const term = input.value.trim();
+//     if (!term) return;
+
+//     if (!matches.length) {
+//       showResults(term, findSuggestions(await loadSuggestions(), term));
+//     }
+//     if (matches.length) {
+//       window.location.assign(matches[0].path);
+//     }
+//   });
+// }
