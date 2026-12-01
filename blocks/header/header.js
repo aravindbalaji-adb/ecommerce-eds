@@ -405,12 +405,12 @@
 //     );
 //   });
 // }
-export default async function decorate(block) {
-  const originalBlock = block.cloneNode(true);
+// export default async function decorate(block) {
+//   const originalBlock = block.cloneNode(true);
 
-  console.log('===== HEADER BEFORE DECORATION =====');
-  console.log(originalBlock);
-  console.log(originalBlock.innerHTML);
+//   console.log('===== HEADER BEFORE DECORATION =====');
+//   console.log(originalBlock);
+//   console.log(originalBlock.innerHTML);
 
-  // your existing code starts below
-}
+//   // your existing code starts below
+// }
