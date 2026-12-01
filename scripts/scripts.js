@@ -81,24 +81,25 @@ function buildWidgetAutoBlocks(main) {
  * Builds all synthetic blocks in a container element.
  * @param {Element} main The container element
  */
-function buildAutoBlocks(main) {
+async function buildAutoBlocks(main) {
   try {
     // auto load `*/fragments/*` references
     const fragments = [...main.querySelectorAll('a[href*="/fragments/"]')].filter((f) => !f.closest('.fragment'));
     if (fragments.length > 0) {
       // eslint-disable-next-line import/no-cycle
-      import('../blocks/fragment/fragment.js').then(({ loadFragment }) => {
-        fragments.forEach(async (fragment) => {
-          try {
-            const { pathname } = new URL(fragment.href);
-            const frag = await loadFragment(pathname);
+      const { loadFragment } = await import('../blocks/fragment/fragment.js');
+      await Promise.all(fragments.map(async (fragment) => {
+        try {
+          const { pathname } = new URL(fragment.href);
+          const frag = await loadFragment(pathname);
+          if (frag && fragment.parentElement) {
             fragment.parentElement.replaceWith(...frag.children);
-          } catch (error) {
-            // eslint-disable-next-line no-console
-            console.error('Fragment loading failed', error);
           }
-        });
-      });
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.error('Fragment loading failed', error);
+        }
+      }));
     }
     buildWidgetAutoBlocks(main);
   } catch (error) {
@@ -286,12 +287,15 @@ function buildCategoryListing(main) {
 /**
  * Decorates the main element.
  * @param {Element} main The main element
+ * @param {{ isFragment?: boolean }} options Decoration options
  */
 // eslint-disable-next-line import/prefer-default-export
-export function decorateMain(main) {
+export async function decorateMain(main, { isFragment = false } = {}) {
   decorateIcons(main);
-  buildCategoryListing(main);
-  buildAutoBlocks(main);
+  await buildAutoBlocks(main);
+  if (!isFragment) {
+    buildCategoryListing(main);
+  }
   decorateSections(main);
   decorateBlocks(main);
   decorateButtons(main);
@@ -307,7 +311,7 @@ async function loadEager(doc) {
   decorateTemplateAndTheme();
   const main = doc.querySelector('main');
   if (main) {
-    decorateMain(main);
+    await decorateMain(main);
     document.body.classList.add('appear');
     await loadSection(main.querySelector('.section'), waitForFirstImage);
   }

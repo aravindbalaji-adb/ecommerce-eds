@@ -77,9 +77,29 @@ function prepareSlide(row, index, carouselId) {
    * Slide image
    */
   if (picture) {
-    const imageWrapper = document.createElement('div');
+    const imageLink =
+      picture.closest('a[href]')
+      || row.querySelector('a[href]');
+    const imageWrapper = document.createElement(
+      imageLink ? 'a' : 'div',
+    );
 
     imageWrapper.className = 'carousel-slide-image';
+
+    if (imageLink) {
+      imageWrapper.setAttribute(
+        'href',
+        imageLink.getAttribute('href'),
+      );
+
+      ['target', 'rel', 'title', 'aria-label', 'download'].forEach((attribute) => {
+        const value = imageLink.getAttribute(attribute);
+
+        if (value !== null) {
+          imageWrapper.setAttribute(attribute, value);
+        }
+      });
+    }
 
     const image = picture.querySelector('img');
 
@@ -267,7 +287,7 @@ function scrollToSlide(
  */
 export default function decorate(block) {
   const rows = [...block.children];
-  console.log("rows: ", rows);
+  console.log("rows: carosoule", rows);
 
   if (!rows.length) {
     return;

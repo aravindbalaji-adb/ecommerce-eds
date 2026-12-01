@@ -125,6 +125,11 @@
   overflow: hidden;
 }
 
+.carousel a.carousel-slide-image:focus-visible {
+  outline: 3px solid var(--color-focus, #1769aa);
+  outline-offset: -3px;
+}
+
 /* =========================================================
    PICTURE
    ========================================================= */
