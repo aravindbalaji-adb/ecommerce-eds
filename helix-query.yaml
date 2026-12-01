@@ -1,76 +1,31 @@
 version: 1
 
 indices:
-  default:
+  category-list:
     include:
-      - /**
-    exclude:
-      - /nav
-      - /footer
-
-    target: query-index.json
+      - /category/**
 
     properties:
-      title:
-        select: head > meta[property="og:title"]
+      id:
+        select: head > meta[name="id"]
         value: attribute(el, "content")
 
-      description:
-        select: head > meta[name="description"]
-        value: attribute(el, "content")
-
-      image:
-        select: head > meta[property="og:image"]
+      name:
+        select: head > meta[name="name"]
         value: attribute(el, "content")
 
       slug:
         select: head > meta[name="slug"]
         value: attribute(el, "content")
 
-      product-id:
-        select: head > meta[name="product-id"]
+      link:
+        select: head > meta[name="link"]
         value: attribute(el, "content")
 
-      category:
-        select: head > meta[name="category"]
+      sort-order:
+        select: head > meta[name="sort-order"]
         value: attribute(el, "content")
 
-      sub-category:
-        select: head > meta[name="sub-category"]
-        value: attribute(el, "content")
-
-      brand:
-        select: head > meta[name="brand"]
-        value: attribute(el, "content")
-
-      subtitle:
-        select: head > meta[name="subtitle"]
-        value: attribute(el, "content")
-
-      currency:
-        select: head > meta[name="currency"]
-        value: attribute(el, "content")
-
-      price:
-        select: head > meta[name="price"]
-        value: attribute(el, "content")
-
-      discounted-price:
-        select: head > meta[name="discounted-price"]
-        value: attribute(el, "content")
-
-      rating:
-        select: head > meta[name="rating"]
-        value: attribute(el, "content")
-
-      reviews:
-        select: head > meta[name="reviews"]
-        value: attribute(el, "content")
-
-      default-variant-id:
-        select: head > meta[name="default-variant-id"]
-        value: attribute(el, "content")
-
-      stock-status:
-        select: head > meta[name="stock-status"]
+      image-url:
+        select: head > meta[name="image-url"]
         value: attribute(el, "content")
