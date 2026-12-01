@@ -4,6 +4,8 @@ indices:
   category-list:
     include:
       - /category/**
+    exclude:
+      - /category/mobiles/mobiles
 
     properties:
       id:
