@@ -287,12 +287,13 @@ function buildCommercePage(main) {
   const blockNames = {
     '/cart': ['cart', 'cart-summary'],
     '/checkout': ['checkout'],
+    '/account': ['account'],
   }[pathname];
 
   if (
     !blockNames
     || main.textContent.trim()
-    || main.querySelector('.block, img, picture, a, table, form')
+    || main.querySelector('.block, .cart, .cart-summary, .checkout, .account, img, picture, a, table, form')
   ) {
     return;
   }
