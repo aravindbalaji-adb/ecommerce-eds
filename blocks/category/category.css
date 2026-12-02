@@ -5,7 +5,9 @@
 /* =========================================================
    WRAPPER
    ========================================================= */
-
+.category-wrapper .button-wrapper button {
+ border:0
+}
 .category .category-wrapper {
   display: flex;
   width: 100%;
@@ -71,7 +73,7 @@
  * Keep button layout consistent within the category list.
  */
 
-.category .category-item .button-wrapper>.button {
+.category .category-item .button-wrapper .button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3, 0.75rem);
@@ -79,8 +81,11 @@
   margin: 0;
   white-space: nowrap;
   text-decoration: none;
+  border:0;
 }
 
+
+   
 /* =========================================================
    CATEGORY IMAGE
    Uses existing .icon

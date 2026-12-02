@@ -13,6 +13,7 @@ import {
 } from './aem.js';
 
 import decorateSEO from './seo.js';
+import decorateProductDetailContainer from '../blocks/product-detail-container/product-detail-container.js';
 
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
@@ -261,7 +262,6 @@ async function inlineButtonIcons(main) {
  */
 
 function buildCategoryListing(main) {
-  console.log("Enter category ====>>>>>");
   const slugMatch = window.location.pathname.match(/^\/category\/([^/]+)\/?$/);
   if (!slugMatch || main.textContent.trim() || main.querySelector('.product-list')) {
     return;
@@ -306,8 +306,15 @@ async function loadEager(doc) {
   const main = doc.querySelector('main');
   if (main) {
     await decorateMain(main);
+    if (main.querySelector('.product-detail-container')) {
+      await loadCSS(`${window.hlx.codeBasePath}/blocks/product-detail-container/product-detail-container.css`);
+    }
     document.body.classList.add('appear');
-    await loadSection(main.querySelector('.section'), waitForFirstImage);
+    const firstSection = main.querySelector('.section');
+    await loadSection(firstSection, waitForFirstImage);
+    if (firstSection?.classList.contains('product-detail-container')) {
+      decorateProductDetailContainer(firstSection);
+    }
   }
 
   try {
@@ -329,6 +336,7 @@ async function loadLazy(doc) {
 
   const main = doc.querySelector('main');
   await loadSections(main);
+  main?.querySelectorAll('.product-detail-container').forEach(decorateProductDetailContainer);
 
   const { hash } = window.location;
   const element = hash ? doc.getElementById(hash.substring(1)) : false;
