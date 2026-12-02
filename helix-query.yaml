@@ -1,33 +1,19 @@
 version: 1
 
 indices:
-  category-list:
+  site:
     include:
-      - /category/**
-    exclude:
-      - /category/mobiles/mobiles
-
+      - '/**'
+    target: /query-index.json
     properties:
-      id:
-        select: head > meta[name="id"]
-        value: attribute(el, "content")
+      title:
+        select: head > meta[property="og:title"]
+        value: attribute(el, 'content')
 
-      name:
-        select: head > meta[name="name"]
-        value: attribute(el, "content")
+      description:
+        select: head > meta[name="description"]
+        value: attribute(el, 'content')
 
-      slug:
-        select: head > meta[name="slug"]
-        value: attribute(el, "content")
-
-      link:
-        select: head > meta[name="link"]
-        value: attribute(el, "content")
-
-      sort-order:
-        select: head > meta[name="sort-order"]
-        value: attribute(el, "content")
-
-      image-url:
-        select: head > meta[name="image-url"]
-        value: attribute(el, "content")
+      image:
+        select: head > meta[property="og:image"]
+        value: attribute(el, 'content')
