@@ -1,4 +1,3 @@
-import { createButton } from '../button/button.js';
 import { getCategoryUrl } from '../../scripts/routes.js';
 import { getCategoryList } from '../../scripts/query-index-helper.js';
 
@@ -52,7 +51,7 @@ function compareBySortOrder(first, second) {
 }
 
 /**
- * Creates a category item using the existing Button structure.
+ * Creates a category item link.
  *
  * @param {Object} category Category data
  * @returns {HTMLLIElement|null}
@@ -82,15 +81,32 @@ function createCategoryItem(category) {
 
   item.className = 'category-item';
 
-  const { wrapper, button } = createButton({
-    href: categoryUrl,
-    title: imageAlt || categoryName || 'Category',
-    label: categoryName,
-    iconSrc: imageUrl,
-    color: 'secondary',
-    variant: 'text',
-    size: 'md',
-  });
+  const wrapper = document.createElement('p');
+  const button = document.createElement('a');
+
+  wrapper.className = 'button-wrapper';
+  button.className = 'button secondary text md';
+  button.href = categoryUrl;
+  button.title = imageAlt || categoryName || 'Category';
+
+  if (imageUrl) {
+    const icon = document.createElement('span');
+    const image = document.createElement('img');
+
+    icon.className = 'icon';
+    icon.setAttribute('aria-hidden', 'true');
+    image.src = imageUrl;
+    image.alt = '';
+    image.loading = 'lazy';
+    icon.append(image);
+    button.append(icon);
+  }
+
+  const label = document.createElement('span');
+  label.className = 'button-label';
+  label.textContent = categoryName;
+  button.append(label);
+  wrapper.append(button);
 
   if (id !== undefined && id !== null && id !== '') {
     const categoryId = String(id);
@@ -135,33 +151,24 @@ function createNavigationIcon(direction) {
  *
  * @param {'previous'|'next'} direction Direction
  * @param {string} label Accessible label
- * @returns {{wrapper: HTMLParagraphElement, button: HTMLAnchorElement}}
+ * @returns {{wrapper: HTMLParagraphElement, button: HTMLButtonElement}}
  */
 function createNavigationButton(direction, label) {
-  const { wrapper, button } = createButton({
-    href: '#',
-    title: label,
-    label,
-    color: 'secondary',
-    variant: 'text',
-    size: 'md',
-    iconOnly: true,
-  });
+  const wrapper = document.createElement('p');
+  const button = document.createElement('button');
+  const icon = document.createElement('span');
 
-  button.classList.add(direction);
-
-  // createButton() creates no .icon slot when iconSrc is not supplied.
-  let icon = button.querySelector('.icon');
-
-  if (!icon) {
-    icon = document.createElement('span');
-    icon.className = 'icon';
-
-    button.prepend(icon);
-  }
-
-  icon.replaceChildren(createNavigationIcon(direction));
+  wrapper.className = 'button-wrapper';
+  button.type = 'button';
+  button.className = `button secondary text md icon-only ${direction}`;
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  icon.className = 'icon';
+  icon.append(createNavigationIcon(direction));
   icon.setAttribute('aria-hidden', 'true');
+  button.append(icon);
+
+  wrapper.append(button);
 
   return { wrapper, button };
 }
@@ -204,11 +211,11 @@ function hasOverflow(list) {
 /**
  * Sets the disabled state on an anchor-based Button.
  *
- * @param {HTMLAnchorElement} button Button
+ * @param {HTMLButtonElement} button Button
  * @param {boolean} disabled Disabled state
  */
 function setDisabled(button, disabled) {
-  button.setAttribute('aria-disabled', String(disabled));
+  button.disabled = disabled;
   button.tabIndex = disabled ? -1 : 0;
 }
 
@@ -251,7 +258,7 @@ function scrollCategories(list, direction) {
 /**
  * Adds the scroll action to a navigation button.
  *
- * @param {HTMLAnchorElement} button Button
+ * @param {HTMLButtonElement} button Button
  * @param {HTMLElement} list Category list
  * @param {'previous'|'next'} direction Direction
  */
@@ -259,7 +266,7 @@ function addNavigationAction(button, list, direction) {
   button.addEventListener('click', (event) => {
     event.preventDefault();
 
-    if (button.getAttribute('aria-disabled') === 'true') {
+    if (button.disabled) {
       return;
     }
 

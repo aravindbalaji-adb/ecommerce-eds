@@ -175,7 +175,7 @@ main > .section > .checkout-wrapper {
   margin: 0;
 }
 
-.checkout .checkout-order .button[aria-disabled="true"] {
+.checkout .checkout-order .button:disabled {
   background: var(--color-disabled-background);
   border-color: var(--color-disabled-border);
   color: var(--color-disabled-text);

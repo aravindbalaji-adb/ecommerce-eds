@@ -1,4 +1,3 @@
-import { createButton } from '../button/button.js';
 import { TRASH_ICON } from '../../scripts/svg.js';
 import {
   formatCurrency, readStoredCart, setCartItems,
@@ -197,17 +196,24 @@ function renderItem(item, items, render) {
     render();
   };
   const actions = el('div', 'cart-item-actions');
-  const { wrapper: deleteWrapper, button: deleteButton } = createButton({
-    href: '#',
-    title: `Delete ${item.name}`,
-    color: 'secondary',
-    variant: 'text',
-    size: 'md',  
-    iconSrc: TRASH_ICON,
-    iconName: 'delete',
-    iconOnly: true,
-  });
-  deleteWrapper.classList.add('cart-item-delete');
+  const deleteWrapper = el('p', 'button-wrapper cart-item-delete');
+  const deleteButton = el('button', 'button secondary text md icon-only');
+  const deleteIcon = el('span', 'icon icon-delete');
+  const deleteImage = el('img');
+
+  deleteButton.type = 'button';
+  deleteButton.title = `Delete ${item.name}`;
+  deleteButton.setAttribute('aria-label', deleteButton.title);
+  deleteIcon.setAttribute('aria-hidden', 'true');
+  deleteImage.src = TRASH_ICON;
+  deleteImage.alt = '';
+  deleteImage.dataset.iconName = 'delete';
+  deleteImage.width = 16;
+  deleteImage.height = 16;
+  deleteImage.loading = 'lazy';
+  deleteIcon.append(deleteImage);
+  deleteButton.append(deleteIcon);
+  deleteWrapper.append(deleteButton);
   deleteButton.addEventListener('click', (event) => {
     event.preventDefault();
     items.splice(items.indexOf(item), 1);

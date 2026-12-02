@@ -1,4 +1,3 @@
-import { createButton } from '../button/button.js';
 import { HEART_FILLED_ICON, HEART_PLUS_ICON, STAR_ICON } from '../../scripts/svg.js';
 import { addToCart, buyNow } from '../../scripts/cart-state.js';
 import { createProductDetailBreadcrumb } from '../../scripts/breadcrumb-trails.js';
@@ -163,26 +162,23 @@ function cartItemFor(product, view) {
 
 function createActions(product, getView) {
   const actions = createElement('div', 'product-detail-actions');
-  const cart = createButton({
-    href: '#',
-    title: 'Add to cart',
-    label: 'Add to cart',
-    color: 'secondary',
-    variant: 'outlined',
-    size: 'md',
-    fullWidth: true,
-  });
-  const buy = createButton({
-    href: '#',
-    title: 'Buy now',
-    label: 'Buy now',
-    color: 'success',
-    variant: 'contained',
-    size: 'md',
-    fullWidth: true,
-  });
+  const cartWrapper = createElement('p', 'button-wrapper');
+  const cartButton = createElement('button', 'button secondary outlined md full-width');
+  const cartLabel = createElement('span', 'button-label', 'Add to cart');
+  cartButton.type = 'button';
+  cartButton.title = 'Add to cart';
+  cartButton.append(cartLabel);
+  cartWrapper.append(cartButton);
 
-  cart.button.addEventListener('click', (event) => {
+  const buyWrapper = createElement('p', 'button-wrapper');
+  const buyButton = createElement('button', 'button success contained md full-width');
+  const buyLabel = createElement('span', 'button-label', 'Buy now');
+  buyButton.type = 'button';
+  buyButton.title = 'Buy now';
+  buyButton.append(buyLabel);
+  buyWrapper.append(buyButton);
+
+  cartButton.addEventListener('click', (event) => {
     event.preventDefault();
 
     const view = getView();
@@ -193,7 +189,7 @@ function createActions(product, getView) {
     }
   });
 
-  buy.button.addEventListener('click', (event) => {
+  buyButton.addEventListener('click', (event) => {
     event.preventDefault();
 
     const view = getView();
@@ -204,44 +200,46 @@ function createActions(product, getView) {
     }
   });
 
-  actions.append(cart.wrapper, buy.wrapper);
+  actions.append(cartWrapper, buyWrapper);
 
   return {
     element: actions,
     update(inStock) {
-      [cart.button, buy.button].forEach((button) => {
-        if (inStock) {
-          button.removeAttribute('aria-disabled');
-        } else {
-          button.setAttribute('aria-disabled', 'true');
-        }
+      [cartButton, buyButton].forEach((button) => {
+        button.disabled = !inStock;
       });
     },
   };
 }
 
 function createWishlist(product, getView) {
-  const { wrapper, button } = createButton({
-    href: '#',
-    title: 'Add to wishlist',
-    iconSrc: HEART_PLUS_ICON,
-    iconName: 'heart',
-    iconOnly: true,
-    color: 'secondary',
-    variant: 'outlined',
-    size: 'md',
-  });
+  const wrapper = createElement('p', 'button-wrapper product-detail-wishlist');
+  const button = createElement('button', 'button secondary outlined md icon-only');
+  const icon = createElement('span', 'icon icon-heart');
+  const image = createElement('img');
 
-  wrapper.classList.add('product-detail-wishlist');
+  button.type = 'button';
+  button.title = 'Add to wishlist';
+  button.setAttribute('aria-label', button.title);
+  icon.setAttribute('aria-hidden', 'true');
+  image.src = HEART_PLUS_ICON;
+  image.alt = '';
+  image.dataset.iconName = 'heart';
+  image.width = 16;
+  image.height = 16;
+  image.loading = 'lazy';
+  icon.append(image);
+  button.append(icon);
+  wrapper.append(button);
 
   const setPressed = (pressed) => {
     button.setAttribute('aria-pressed', String(pressed));
     button.title = pressed ? 'Remove from wishlist' : 'Add to wishlist';
 
-    const image = button.querySelector('img');
+    const currentImage = button.querySelector('img');
 
-    if (image) {
-      image.src = pressed ? HEART_FILLED_ICON : HEART_PLUS_ICON;
+    if (currentImage) {
+      currentImage.src = pressed ? HEART_FILLED_ICON : HEART_PLUS_ICON;
     }
   };
 

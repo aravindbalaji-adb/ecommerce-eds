@@ -1,4 +1,3 @@
-import { createButton } from '../button/button.js';
 import { createSelect } from '../form-control/form-control.js';
 import {
   EMPTY_ICON,
@@ -19,7 +18,6 @@ import { setStructuredData } from '../../scripts/seo.js';
 import { createFilters, filterProducts } from './filters.js';
 import { findCategoryPage, getProductList } from '../../scripts/query-index-helper.js';
 import { isFavorite, setFavorite } from '../../scripts/user-store.js';
-console.log("enter product list");
 
 const SORT_OPTIONS = [
   {
@@ -150,10 +148,11 @@ function mapIndexEntry(entry) {
  * Fetches the products of a category (or all products) from the product list.
  *
  * @param {string} category Normalized category slug, or an empty string for all products
+ * @param {string} endpoint Product list JSON endpoint
  * @returns {Promise<Object[]>}
  */
-async function fetchProducts(category) {
-  const entries = await getProductList();
+async function fetchProducts(category, endpoint) {
+  const entries = await getProductList(endpoint);
 
   return entries
     .filter((entry) => (
@@ -198,12 +197,16 @@ function createItemListSchema(products, name) {
  * /category/mobiles
  * /products?category=mobiles
  *
- * Products come from /product-list.json.
+ * Products come from the JSON endpoint authored in the block.
  *
  * @param {HTMLElement} block Product List block
- * @returns {{ category: string }}
+ * @returns {{ category: string, endpoint: string|undefined }}
  */
 function getBlockConfig(block) {
+  const endpoint = [...block.querySelectorAll('a[href]')]
+    .map((link) => link.getAttribute('href')?.trim())
+    .find((href) => href && /\.json(?:[?#]|$)/i.test(href));
+
   // Skip rows that hold a URL or path so older blocks with a JSON link don't become the category.
   const authoredText = [...block.children]
     .map((row) => row.textContent.trim())
@@ -223,6 +226,7 @@ function getBlockConfig(block) {
     category:
       queryCategory
       || normalizeValue(authoredText),
+    endpoint,
   };
 }
 
@@ -834,17 +838,14 @@ function createEmptyResult(onClear) {
   );
 
   if (onClear) {
-    const {
-      wrapper: clearWrapper,
-      button: clear,
-    } = createButton({
-      href: '#',
-      title: 'Clear all filters',
-      label: 'Clear all filters',
-      color: 'accent',
-      size: 'sm',
-      variant: 'outlined',
-    });
+    const clearWrapper = document.createElement('p');
+    const clear = document.createElement('button');
+
+    clearWrapper.className = 'button-wrapper';
+    clear.type = 'button';
+    clear.className = 'button accent outlined sm';
+    clear.title = 'Clear all filters';
+    clear.textContent = 'Clear all filters';
 
     clear.addEventListener(
       'click',
@@ -854,6 +855,7 @@ function createEmptyResult(onClear) {
       },
     );
 
+    clearWrapper.append(clear);
     wrapper.append(clearWrapper);
   }
 
@@ -988,18 +990,29 @@ function createMobileActions() {
   wrapper.className =
     'product-mobile-actions';
 
-  const {
-    wrapper: filterButtonWrapper,
-    button: filterButton,
-  } = createButton({
-    href: '#',
-    title: 'Filter products',
-    label: 'Filter',
-    iconSrc: FILTER_ICON,
-    color: 'accent',
-    variant: 'outlined',
-    fullWidth: true,
-  });
+  const filterButtonWrapper = document.createElement('p');
+  const filterButton = document.createElement('button');
+  const filterIcon = document.createElement('span');
+  const filterImage = document.createElement('img');
+  const filterLabel = document.createElement('span');
+
+  filterButtonWrapper.className = 'button-wrapper';
+  filterButton.type = 'button';
+  filterButton.className = 'button accent outlined md full-width';
+  filterButton.title = 'Filter products';
+  filterIcon.className = 'icon icon-filter';
+  filterIcon.setAttribute('aria-hidden', 'true');
+  filterImage.src = FILTER_ICON;
+  filterImage.alt = '';
+  filterImage.dataset.iconName = 'filter';
+  filterImage.width = 16;
+  filterImage.height = 16;
+  filterImage.loading = 'lazy';
+  filterIcon.append(filterImage);
+  filterLabel.className = 'button-label';
+  filterLabel.textContent = 'Filter';
+  filterButton.append(filterIcon, filterLabel);
+  filterButtonWrapper.append(filterButton);
 
   filterButton.addEventListener(
     'click',
@@ -1107,14 +1120,16 @@ function renderBlockError(
  * @param {HTMLElement} block Product List block
  */
 export default async function decorate(block) {
-  const {
-    category,
-  } = getBlockConfig(block);
+  const { category, endpoint } = getBlockConfig(block);
+  console.log("category, endpoint: ", category, endpoint);
 
   const routeCategory = normalizeValue(getRouteParam('/category'));
   // null means the index could not be loaded, so the listing is not blocked.
   const isCategoryIndexed = routeCategory
-    ? await findCategoryPage(routeCategory).then(Boolean, () => null)
+    ? await findCategoryPage(routeCategory).then(
+      (categoryPage) => (categoryPage === undefined ? null : Boolean(categoryPage)),
+      () => null,
+    )
     : null;
 
   if (isCategoryIndexed === false) {
@@ -1127,7 +1142,7 @@ export default async function decorate(block) {
   }
 
   const products =
-    await fetchProducts(category);
+    await fetchProducts(category, endpoint);
 
   if (!products.length) {
     renderBlockError(
@@ -1174,21 +1189,18 @@ export default async function decorate(block) {
     closeButton,
   } = createFilters(products);
 
-  const {
-    wrapper: applyButtonWrapper,
-    button: applyButton,
-  } = createButton({
-    href: '#',
-    title: 'Show results',
-    label: 'Show products',
-    color: 'primary',
-    fullWidth: true,
-  });
+  const applyButtonWrapper = document.createElement('p');
+  const applyButton = document.createElement('button');
+  const applyLabel = document.createElement('span');
 
-  const applyLabel =
-    applyButton.querySelector(
-      '.button-label',
-    );
+  applyButtonWrapper.className = 'button-wrapper';
+  applyButton.type = 'button';
+  applyButton.className = 'button primary contained md full-width';
+  applyButton.title = 'Show results';
+  applyLabel.className = 'button-label';
+  applyLabel.textContent = 'Show products';
+  applyButton.append(applyLabel);
+  applyButtonWrapper.append(applyButton);
 
   const filterFooter =
     document.createElement('div');
@@ -1350,10 +1362,7 @@ export default async function decorate(block) {
         }`
         : 'No products found';
 
-    applyButton.setAttribute(
-      'aria-disabled',
-      String(!result.length),
-    );
+    applyButton.disabled = !result.length;
 
     const activeCount =
       filters.querySelectorAll(
@@ -1503,11 +1512,7 @@ export default async function decorate(block) {
     (event) => {
       event.preventDefault();
 
-      if (
-        applyButton.getAttribute(
-          'aria-disabled',
-        ) !== 'true'
-      ) {
+      if (!applyButton.disabled) {
         setFiltersOpen(false);
       }
     },

@@ -1,4 +1,3 @@
-import { createButton } from '../button/button.js';
 import { formatCurrency, getTotals, onCartChange } from '../../scripts/cart-state.js';
 
 const DEFAULT_CONFIG = {
@@ -48,14 +47,12 @@ export default function decorate(block) {
   const shippingValue = row(config['shipping-label'], '');
   const totalValue = row(config['total-label'], 'cart-summary-total');
 
-  const { wrapper: checkoutWrapper, button: checkout } = createButton({
-    href: config['checkout-url'],
-    label: config['checkout-label'],
-    color: 'success',
-    variant: 'contained',
-    size: 'md',
-    fullWidth: true,
-  });
+  const checkoutWrapper = el('p', 'button-wrapper');
+  const checkout = el('a', 'button success contained md full-width', config['checkout-label']);
+
+  checkout.href = config['checkout-url'];
+  checkout.title = config['checkout-label'];
+  checkoutWrapper.append(checkout);
 
   function update() {
     const { count, subtotal } = getTotals();
@@ -68,6 +65,14 @@ export default function decorate(block) {
 
   checkout.addEventListener('click', (event) => {
     if (checkout.getAttribute('aria-disabled') === 'true') event.preventDefault();
+  });
+  checkout.addEventListener('keydown', (event) => {
+    if (
+      checkout.getAttribute('aria-disabled') === 'true'
+      && (event.key === 'Enter' || event.key === ' ')
+    ) {
+      event.preventDefault();
+    }
   });
 
   block.append(heading, rows, checkoutWrapper);

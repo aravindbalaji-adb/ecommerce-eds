@@ -1,4 +1,3 @@
-import { createButton } from '../button/button.js';
 import {
   CHEVRON_LEFT_ICON,
   CHEVRON_RIGHT_ICON,
@@ -40,18 +39,27 @@ function createThumbImage(src, label) {
 }
 
 function createArrow(direction, icon, title) {
-  const { wrapper, button } = createButton({
-    href: '#',
-    title,
-    iconSrc: icon,
-    iconName: direction,
-    iconOnly: true,
-    color: 'secondary',
-    variant: 'outlined',
-    size: 'sm',
-  });
+  const wrapper = document.createElement('p');
+  const button = document.createElement('button');
+  const iconWrapper = document.createElement('span');
+  const image = document.createElement('img');
 
-  wrapper.classList.add('product-detail-arrow', `product-detail-${direction}`);
+  wrapper.className = `button-wrapper product-detail-arrow product-detail-${direction}`;
+  button.type = 'button';
+  button.className = `button secondary outlined sm icon-only product-detail-${direction}`;
+  button.title = title;
+  button.setAttribute('aria-label', title);
+  iconWrapper.className = `icon icon-${direction}`;
+  iconWrapper.setAttribute('aria-hidden', 'true');
+  image.src = icon;
+  image.alt = '';
+  image.dataset.iconName = direction;
+  image.width = 16;
+  image.height = 16;
+  image.loading = 'lazy';
+  iconWrapper.append(image);
+  button.append(iconWrapper);
+  wrapper.append(button);
 
   return { wrapper, button };
 }

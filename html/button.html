@@ -217,7 +217,7 @@
         return icon;
       }
 
-      function createButton(color, variant, size, disabled, iconOnly = false, iconPosition = 'start') {
+      function buildDemoButton(color, variant, size, disabled, iconOnly = false, iconPosition = 'start') {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = `button ${color.className} ${variant.className} ${size.className}${iconOnly ? ' icon-only' : ''}`.trim();
@@ -260,7 +260,7 @@
           const controls = document.createElement('div');
           controls.className = 'button-showcase-controls';
           sizes.forEach((size) => {
-            controls.append(createButton(color, variant, size, disabled, iconOnly));
+            controls.append(buildDemoButton(color, variant, size, disabled, iconOnly));
           });
           row.append(controls);
           card.append(row);
@@ -277,9 +277,9 @@
 
       const placementSize = { label: 'MD', className: 'md' };
       iconPlacement.append(
-        createButton(colors[0], variants[0], placementSize, false, false, 'start'),
-        createButton(colors[0], variants[0], placementSize, false, false, 'end'),
-        createButton(colors[0], variants[0], placementSize, true, true),
+        buildDemoButton(colors[0], variants[0], placementSize, false, false, 'start'),
+        buildDemoButton(colors[0], variants[0], placementSize, false, false, 'end'),
+        buildDemoButton(colors[0], variants[0], placementSize, true, true),
       );
 
       const themeToggle = document.querySelector('#theme-toggle');

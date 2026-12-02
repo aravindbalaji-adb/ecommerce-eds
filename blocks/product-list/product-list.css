@@ -940,7 +940,7 @@
     margin: 0;
   }
 
-  .product-list .product-filter-footer .button[aria-disabled='true'] {
+  .product-list .product-filter-footer .button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }

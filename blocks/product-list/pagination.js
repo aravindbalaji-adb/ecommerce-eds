@@ -1,5 +1,3 @@
-import { createButton } from '../button/button.js';
-
 const ELLIPSIS = 'ellipsis';
 
 /**
@@ -40,16 +38,15 @@ export function getPageItems(current, total) {
 }
 
 function createStepButton(label, title) {
-  const { wrapper, button } = createButton({
-    href: '#',
-    title,
-    label,
-    color: 'accent',
-    variant: 'text',
-    size: 'sm',
-  });
+  const wrapper = document.createElement('p');
+  const button = document.createElement('button');
 
-  wrapper.classList.add('pagination-step');
+  wrapper.className = 'button-wrapper pagination-step';
+  button.type = 'button';
+  button.className = 'button accent text sm';
+  button.title = title;
+  button.textContent = label;
+  wrapper.append(button);
 
   return { wrapper, button };
 }
@@ -104,8 +101,8 @@ export function createPagination({ pageSize = 12, onChange } = {}) {
     element.hidden = totalPages <= 1;
     summary.textContent = `Page ${page} of ${totalPages}`;
 
-    previous.button.setAttribute('aria-disabled', String(page <= 1));
-    next.button.setAttribute('aria-disabled', String(page >= totalPages));
+    previous.button.disabled = page <= 1;
+    next.button.disabled = page >= totalPages;
 
     list.replaceChildren(
       ...getPageItems(page, totalPages).map((item) => {
@@ -118,16 +115,15 @@ export function createPagination({ pageSize = 12, onChange } = {}) {
           return li;
         }
 
-        const { wrapper, button: pageButton } = createButton({
-          href: '#',
-          title: `Page ${item}`,
-          label: String(item),
-          color: item === page ? 'accent' : 'secondary',
-          variant: item === page ? 'contained' : 'text',
-          size: 'sm',
-        });
+        const wrapper = document.createElement('p');
+        const pageButton = document.createElement('button');
 
-        wrapper.classList.add('pagination-page');
+        wrapper.className = 'button-wrapper pagination-page';
+        pageButton.type = 'button';
+        pageButton.className = `button ${item === page ? 'accent contained' : 'secondary text'} sm`;
+        pageButton.title = `Page ${item}`;
+        pageButton.textContent = String(item);
+        wrapper.append(pageButton);
 
         if (item === page) {
           pageButton.setAttribute('aria-current', 'page');

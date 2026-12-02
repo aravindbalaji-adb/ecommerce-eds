@@ -1,4 +1,3 @@
-import { createButton } from '../button/button.js';
 import { CLOSE_ICON } from '../../scripts/svg.js';
 import toNumber from '../../scripts/product-utils.js';
 
@@ -321,20 +320,18 @@ export function createFilters(products) {
 
   title.textContent = 'Filters';
 
-  /*
-   * Reuse existing shared Button component.
-   */
-  const {
-    wrapper: clearButtonWrapper,
-    button: clearButton,
-  } = createButton({  
-    href: '#',
-    title: 'Clear all filters',
-    label: 'CLEAR ALL',
-    color: 'secondary',
-    variant: 'text',
-    size: 'sm',
-  });
+  const clearButtonWrapper = document.createElement('p');
+  const clearButton = document.createElement('button');
+  const clearButtonLabel = document.createElement('span');
+
+  clearButtonWrapper.className = 'button-wrapper';
+  clearButton.type = 'button';
+  clearButton.className = 'button secondary text sm';
+  clearButton.title = 'Clear all filters';
+  clearButtonLabel.className = 'button-label';
+  clearButtonLabel.textContent = 'CLEAR ALL';
+  clearButton.append(clearButtonLabel);
+  clearButtonWrapper.append(clearButton);
 
   clearButton.addEventListener(
     'click',
@@ -361,19 +358,27 @@ export function createFilters(products) {
     },
   );
 
-  const {
-    wrapper: closeButtonWrapper,
-    button: closeButton,
-  } = createButton({
-    href: '#',
-    title: 'Close filters',
-    iconSrc: CLOSE_ICON,
-    iconName: 'close',
-    iconOnly: true,
-    color: 'secondary',
-    variant: 'text',
-    size: 'sm',
-  });
+  const closeButtonWrapper = document.createElement('p');
+  const closeButton = document.createElement('button');
+  const closeIcon = document.createElement('span');
+  const closeImage = document.createElement('img');
+
+  closeButtonWrapper.className = 'button-wrapper';
+  closeButton.type = 'button';
+  closeButton.className = 'button secondary text sm icon-only';
+  closeButton.title = 'Close filters';
+  closeButton.setAttribute('aria-label', 'Close filters');
+  closeIcon.className = 'icon icon-close';
+  closeIcon.setAttribute('aria-hidden', 'true');
+  closeImage.src = CLOSE_ICON;
+  closeImage.alt = '';
+  closeImage.dataset.iconName = 'close';
+  closeImage.width = 16;
+  closeImage.height = 16;
+  closeImage.loading = 'lazy';
+  closeIcon.append(closeImage);
+  closeButton.append(closeIcon);
+  closeButtonWrapper.append(closeButton);
 
   closeButtonWrapper.classList.add(
     'product-filter-close',

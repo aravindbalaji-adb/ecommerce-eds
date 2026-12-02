@@ -1,7 +1,5 @@
-const PRODUCT_LIST_URL = '/product-list.json';
-const CATEGORY_LIST_URL = '/category-list.json';
-
 const listPromises = new Map();
+let categoryListEndpoint;
 
 /**
  * Loads and caches pages from a product or category JSON list endpoint.
@@ -56,6 +54,12 @@ async function readAllEntries(endpoint) {
 }
 
 async function getList(endpoint, label) {
+  if (!endpoint) {
+    // eslint-disable-next-line no-console
+    console.error(`Unable to load ${label}.`, new Error(`${label} endpoint is required.`));
+    return [];
+  }
+
   try {
     return await loadList(endpoint);
   } catch (error) {
@@ -67,12 +71,13 @@ async function getList(endpoint, label) {
 }
 
 /**
- * Returns all product records from /product-list.json.
+ * Returns all product records from the endpoint authored in the Product List block.
  *
+ * @param {string} endpoint JSON endpoint
  * @returns {Promise<Object[]>}
  */
-export function getProductList() {
-  return getList(PRODUCT_LIST_URL, 'product list');
+export function getProductList(endpoint) {
+  return getList(endpoint, 'product list');
 }
 
 /**
@@ -82,11 +87,11 @@ export function getProductList() {
  * @returns {Promise<Object[]>}
  */
 export function getCategoryList(endpoint) {
-  console.log("endpoint: ", endpoint);
   if (!endpoint) {
     throw new Error('Category list endpoint is required.');
   }
 
+  categoryListEndpoint = endpoint;
   return getList(endpoint, 'category list');
 }
 
@@ -94,7 +99,7 @@ export function getCategoryList(endpoint) {
  * Finds a category record by slug.
  *
  * @param {string} slug Category slug
- * @returns {Promise<Object|null>}
+ * @returns {Promise<Object|null|undefined>}
  */
 export async function findCategoryPage(slug) {
   if (!slug) {
@@ -102,7 +107,16 @@ export async function findCategoryPage(slug) {
   }
 
   const path = `/category/${slug}`.replace(/\/+$/, '');
-  const categories = await getCategoryList(CATEGORY_LIST_URL);
+  const authoredEndpoint = [...document.querySelectorAll('.category a[href]')]
+    .map((link) => link.getAttribute('href')?.trim())
+    .find((endpoint) => endpoint && /\.json(?:[?#]|$)/i.test(endpoint));
+  const endpoint = authoredEndpoint || categoryListEndpoint;
+
+  if (!endpoint) {
+    return undefined;
+  }
+
+  const categories = await getCategoryList(endpoint);
 
   return categories.find((category) => (
     String(category.path || '').replace(/\/+$/, '') === path

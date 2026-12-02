@@ -68,8 +68,7 @@
 }
 
 /*
- * Keep the existing Button component.
- * Only Category layout is controlled here.
+ * Keep button layout consistent within the category list.
  */
 
 .category .category-item .button-wrapper>.button {
@@ -173,8 +172,7 @@
   background-color: unset;
 }
 
-.category .button-wrapper .button[aria-disabled="true"],
-.button:disabled {
+.category .button-wrapper .button:disabled {
   background-color: unset;
 }
 

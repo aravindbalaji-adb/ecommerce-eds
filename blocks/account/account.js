@@ -1,4 +1,3 @@
-import { createButton } from '../button/button.js';
 import { formatCurrency } from '../../scripts/cart-state.js';
 import { getCategoryUrl, getProductUrl } from '../../scripts/routes.js';
 import { getUser } from '../../scripts/user-store.js';

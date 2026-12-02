@@ -269,6 +269,7 @@ async function inlineButtonIcons(main) {
  */
  
 function buildCategoryListing(main) {
+  console.log("Enter category ====>>>>>");
   const slugMatch = window.location.pathname.match(/^\/category\/([^/]+)\/?$/);
   if (!slugMatch || main.textContent.trim() || main.querySelector('.product-list')) {
     return;

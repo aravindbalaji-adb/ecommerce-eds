@@ -1,4 +1,3 @@
-import { createButton } from '../button/button.js';
 import { formatCurrency, readStoredCart, removeSelectedFromStoredCart } from '../../scripts/cart-state.js';
 import { addOrder, getUser, saveUser } from '../../scripts/user-store.js';
 import showToast from '../../scripts/toast.js';
@@ -181,16 +180,15 @@ function createSummary(config, items) {
   row(config['tax-label'], tax);
   row(config['total-label'], subtotal + tax, 'checkout-order-total');
 
-  const { wrapper, button } = createButton({
-    href: '#',
-    label: config['place-order-label'],
-    color: 'success',
-    variant: 'contained',
-    size: 'md',
-    fullWidth: true,
-  });  
-  
-  button.setAttribute('aria-disabled', 'true');
+  const wrapper = el('p', 'button-wrapper');
+  const button = el('button', 'button success contained md full-width');
+  const buttonLabel = el('span', 'button-label', config['place-order-label']);
+
+  button.type = 'button';
+  button.title = config['place-order-label'];
+  button.append(buttonLabel);
+  button.disabled = true;
+  wrapper.append(button);
 
   const status = el('p', 'checkout-status');
   status.setAttribute('role', 'status');
@@ -212,10 +210,9 @@ export default function decorate(block) {
   let method = 'cash-pay';
   let placed = false;
   const summary = createSummary(config, items);
-  summary.button.removeAttribute('aria-disabled');
+  summary.button.disabled = false;
   const payment = createPayment(config, (value) => {
     method = value;
-    summary.button.removeAttribute('aria-disabled');
     summary.status.textContent = '';
   });
   const address = getAddress();
@@ -257,7 +254,7 @@ export default function decorate(block) {
     removeSelectedFromStoredCart();
 
     placed = true;
-    summary.button.setAttribute('aria-disabled', 'true');
+    summary.button.disabled = true;
     showToast('Your order has been placed successfully!');
     window.setTimeout(() => {
       window.location.assign(ACCOUNT_URL);
