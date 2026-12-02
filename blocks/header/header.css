@@ -447,12 +447,7 @@ header .navigation-list > .navigation-item > a {
   font-weight: 500;
 }
 
-.header-wrapper nav .navigation-item:hover {
-  background: var(--color-surface-subtle);
-  color: var(--color-primary-hover);
-  border-radius: var(--radius-sm);
-}
-
+ 
 .header-wrapper nav .navigation-item:focus-within {
   outline: 2px solid var(--color-focus);
   outline-offset: 0;
@@ -471,10 +466,6 @@ header .navigation-list > .navigation-item > a {
   }
 }
 
-.header-wrapper nav .nav-tools .default-content-wrapper > p > a:hover {
-  color: var(--color-primary-hover);
-  background: var(--color-primary-subtle);
-}
 
 .header-wrapper nav .nav-tools .default-content-wrapper > p > a:focus-visible {
   outline: 2px solid var(--color-focus);
