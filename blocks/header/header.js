@@ -35,6 +35,47 @@ function updateHeaderCounts(nav) {
   updateLinkCount(cartLink, cartCount);
 }
 
+function addFavouriteIcon(link) {
+  const icon = document.createElement('span');
+  icon.className = 'icon icon-favourite';
+  const image = document.createElement('img');
+  image.src = '/icons/favourite.svg';
+  image.alt = '';
+  image.width = 24;
+  image.height = 24;
+  image.setAttribute('aria-hidden', 'true');
+  icon.append(image);
+  link.replaceChildren(icon);
+}
+
+function ensureFavouriteLink(nav) {
+  const tools = nav.querySelector('.nav-tools');
+  if (!tools) return;
+
+  let wrapper = tools.querySelector('.default-content-wrapper');
+  if (!wrapper) {
+    wrapper = document.createElement('div');
+    wrapper.className = 'default-content-wrapper';
+    tools.append(wrapper);
+  }
+
+  let link = wrapper.querySelector(
+    'a[title="Favorite"], a[title="Favourite"], '
+      + 'a[href*="type=favorite"], a[href*="type=favourite"]',
+  );
+  if (!link) {
+    const row = document.createElement('p');
+    link = document.createElement('a');
+    link.href = '/account?type=favourite';
+    row.append(link);
+    wrapper.append(row);
+  }
+
+  link.title = 'Favourite';
+  link.setAttribute('aria-label', 'View favourites');
+  if (!link.querySelector('img, svg')) addFavouriteIcon(link);
+}
+
 function createMiniCart(nav) {
   const cartLink = nav.querySelector('.nav-tools a[title="Cart"], .nav-tools a[href$="/cart"]');
   const tools = cartLink?.closest('.nav-tools');
@@ -76,7 +117,7 @@ function createMiniCart(nav) {
   });
 
   return () => {
-    const cart = getUser().cart;
+    const { cart } = getUser();
     const count = cart.reduce((total, item) => {
       const { quantity: cartQuantity } = item;
       const quantity = Number(cartQuantity);
@@ -341,6 +382,7 @@ export default async function decorate(block) {
     if (section && section !== brandSection && section !== toolsSection) section.remove();
   });
   nav.replaceChildren(...new Set(orderedContent.filter(Boolean)));
+  ensureFavouriteLink(nav);
 
   // hamburger for mobile
   const hamburger = document.createElement('div');

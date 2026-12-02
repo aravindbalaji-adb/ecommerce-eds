@@ -33,6 +33,19 @@ export default function decorate(block) {
 
   const heading = el('h2', 'cart-summary-heading', config.title);
   heading.id = 'cart-summary-heading';
+  const headingRow = el('div', 'cart-summary-heading-row');
+  const favourites = el('a', 'cart-summary-favourites');
+  const favouritesIcon = el('img');
+  favourites.href = '/account?type=favourite';
+  favourites.setAttribute('aria-label', 'View favourites');
+  favourites.title = 'View favourites';
+  favouritesIcon.src = '/icons/favourite.svg';
+  favouritesIcon.alt = '';
+  favouritesIcon.width = 24;
+  favouritesIcon.height = 24;
+  favouritesIcon.setAttribute('aria-hidden', 'true');
+  favourites.append(favouritesIcon);
+  headingRow.append(heading, favourites);
 
   const rows = el('dl', 'cart-summary-rows');
   rows.setAttribute('aria-live', 'polite');
@@ -48,7 +61,7 @@ export default function decorate(block) {
   const totalValue = row(config['total-label'], 'cart-summary-total');
 
   const checkoutWrapper = el('p', 'button-wrapper');
-  const checkout = el('a', 'button success contained md full-width', config['checkout-label']);
+  const checkout = el('a', 'button primary contained md full-width', config['checkout-label']);
 
   checkout.href = config['checkout-url'];
   checkout.title = config['checkout-label'];
@@ -75,7 +88,7 @@ export default function decorate(block) {
     }
   });
 
-  block.append(heading, rows, checkoutWrapper);
+  block.append(headingRow, rows, checkoutWrapper);
   onCartChange(update);
   update();
 }

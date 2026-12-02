@@ -59,19 +59,3 @@ export function normalizeValue(value) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
-
-/**
- * Gets rows from a spreadsheet JSON response.
- *
- * Supports multi-sheet JSON ({ products: { data }, 'product-additional': { data } },
- * with or without the "shared-" prefix) and single-sheet JSON ({ data }).
- *
- * @param {Object} json Parsed response
- * @param {string} sheet Sheet name, e.g. "products"
- * @param {boolean} [useRoot=false] Fall back to the root "data" of a single-sheet response
- * @returns {Object[]|null} Rows, or null when the sheet is not in the response
- */
-export function getSheetRows(json, sheet, useRoot = false) {
-  const rows = json?.[sheet]?.data ?? json?.[`shared-${sheet}`]?.data ?? (useRoot ? json?.data : null);
-  return Array.isArray(rows) ? rows : null;
-}

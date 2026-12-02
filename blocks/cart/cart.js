@@ -2,7 +2,6 @@ import { TRASH_ICON } from '../../scripts/svg.js';
 import {
   formatCurrency, readStoredCart, setCartItems,
 } from '../../scripts/cart-state.js';
-import { getSheetRows, normalizeValue, toAmount } from '../../scripts/product-utils.js';
 
 const DEFAULT_CONFIG = {
   'empty-message': 'Your cart is empty.',
@@ -41,7 +40,7 @@ function applyQueryParams(stored) {
   const qty = Math.max(1, parseInt(params.get('qty'), 10) || 1);
   const existing = stored.find((entry) => String(entry.id) === id);
   if (existing) {
-    existing.quantity += qty;
+    existing.quantity = (Number(existing.quantity) || 1) + qty;
     existing.selected = true;
   } else {
     stored.push({ id, quantity: qty, selected: true });
@@ -54,85 +53,27 @@ function applyQueryParams(stored) {
   return stored;
 }
 
-async function fetchCatalog(url) {
-  if (!url) return { products: [], variants: [] };
-  try {
-    const response = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!response.ok) return { products: [], variants: [] };
-    const json = await response.json();
-    return {
-      products: getSheetRows(json, 'products', true) || [],
-      variants: getSheetRows(json, 'product-variants') || [],
-    };
-  } catch (error) {
-    return { products: [], variants: [] };
-  }
-}
-
-// Cart ids are variant SKUs (e.g. SAM-S25U-BLU-256); the variant supplies colour, price, image and stock.
-async function loadItems(productsUrl, fallbackImage = '') {
+function loadItems(fallbackImage = '') {
   const stored = applyQueryParams(readStoredCart());
-  if (!stored.length) return [];
-
-  const { products, variants } = await fetchCatalog(productsUrl);
   return stored.map((entry) => {
     const id = String(entry.id);
-    // Items added from the PDP already carry their details.
-    if (entry.name) {
-      return {
-        id,
-        name: entry.name,
-        image: entry.image || fallbackImage,
-        price: entry.price || 0,
-        mrp: entry.mrp || 0,
-        stock: entry.stock || '',
-        delivery: '',
-        attributes: entry.attributes || [],
-        quantity: entry.quantity,
-        selected: entry.selected !== false,
-      };
-    }
-
-    const variant = variants.find((row) => String(row.sku).trim() === id) || null;
-    const productId = variant ? String(variant['product-id']).trim() : id;
-    const product = products.find((row) => String(row['product-id']).trim() === productId);
-    // Keep unresolved entries: dropping them here would persist an empty cart and erase them.
-    if (!product) {
-      return {
-        id,
-        name: id,
-        image: fallbackImage,
-        price: 0,
-        mrp: 0,
-        stock: '',
-        delivery: '',
-        attributes: [],
-        quantity: entry.quantity,
-        selected: entry.selected !== false,
-      };
-    }
-
-    const source = variant || product;
-    const inStock = variant
-      ? normalizeValue(variant['stock-status']) === 'in-stock'
-      : String(product['in-stock']).toLowerCase() !== 'false';
+    const price = Number(entry.price);
+    const mrp = Number(entry.mrp);
+    const quantity = Number(entry.quantity);
     return {
       id,
-      name: product.title,
-      image: source['image-url'] || fallbackImage,
-      price: toAmount(source.price),
-      mrp: toAmount(source['original-price']),
-      stock: inStock ? 'In stock' : '',
+      name: entry.name || id,
+      image: entry.image || fallbackImage,
+      price: Number.isFinite(price) ? price : 0,
+      mrp: Number.isFinite(mrp) ? mrp : 0,
+      stock: entry.stock || '',
       delivery: '',
-      attributes: variant
-        ? [['Colour', variant.color], ['Storage', variant.storage]].filter(([, value]) => value)
-        : [],
-      quantity: entry.quantity,
+      attributes: Array.isArray(entry.attributes) ? entry.attributes : [],
+      quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : 1,
       selected: entry.selected !== false,
     };
   });
 }
-
 
 function createStepper(item, change) {
   const group = el('div', 'cart-qty');
@@ -224,12 +165,16 @@ function renderItem(item, items, render) {
   body.append(actions);
 
   const price = el('div', 'cart-item-price');
-  const hasDiscount = item.mrp > item.price;
+  const hasDiscount = item.price > 0 && item.mrp > item.price;
   if (hasDiscount) {
     price.append(el('p', 'cart-item-discount', `-${Math.round((1 - item.price / item.mrp) * 100)}%`));
   }
-  price.append(el('p', 'cart-item-amount', formatCurrency(item.price)));
-  if (hasDiscount) {
+  price.append(el(
+    'p',
+    'cart-item-amount',
+    item.price > 0 ? formatCurrency(item.price) : 'Price unavailable',
+  ));
+  if (hasDiscount && item.price > 0) {
     const mrp = el('p', 'cart-item-mrp', 'M.R.P.: ');
     mrp.append(el('s', '', formatCurrency(item.mrp)));
     price.append(mrp);
@@ -239,9 +184,9 @@ function renderItem(item, items, render) {
   return li;
 }
 
-export default async function decorate(block) {
+export default function decorate(block) {
   const config = readConfig(block);
-  const items = await loadItems(config['product-sheet-url'], config['fallback-image']);
+  const items = loadItems(config['fallback-image']);
   block.textContent = '';
 
   const header = el('header', 'cart-header');

@@ -51,6 +51,95 @@ function removeImage(picture, container) {
   }
 }
 
+function createLightbox(mediaItems, selectImage) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'product-detail-gallery-lightbox';
+  dialog.setAttribute('aria-label', 'Product image gallery');
+
+  const content = document.createElement('div');
+  content.className = 'product-detail-gallery-lightbox-content';
+
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.className = 'product-detail-gallery-lightbox-close';
+  closeButton.textContent = '×';
+  closeButton.setAttribute('aria-label', 'Close image gallery');
+
+  const stage = document.createElement('div');
+  stage.className = 'product-detail-gallery-lightbox-stage';
+  stage.setAttribute('aria-live', 'polite');
+
+  const thumbnails = document.createElement('div');
+  thumbnails.className = 'product-detail-gallery-lightbox-thumbnails';
+  thumbnails.setAttribute('role', 'group');
+  thumbnails.setAttribute('aria-label', 'All product images');
+  let thumbnailButtons = [];
+  let returnFocus;
+
+  function showImage(index) {
+    const media = mediaItems[index];
+    stage.replaceChildren(media.cloneNode(true));
+    stage.querySelector('img')?.setAttribute('loading', 'eager');
+    thumbnailButtons.forEach((button, buttonIndex) => {
+      button.setAttribute('aria-pressed', String(buttonIndex === index));
+    });
+  }
+
+  thumbnailButtons = mediaItems.map((media, index) => {
+    const image = imageFor(media);
+    const label = image.alt.trim() || `Product image ${index + 1}`;
+    const button = document.createElement('button');
+    const thumbnail = media.cloneNode(true);
+    const thumbnailImage = imageFor(thumbnail);
+
+    button.type = 'button';
+    button.className = 'product-detail-gallery-lightbox-thumbnail';
+    button.setAttribute('aria-label', `View ${label}`);
+    button.setAttribute('aria-pressed', 'false');
+    thumbnailImage.alt = '';
+    thumbnailImage.loading = 'lazy';
+    button.append(thumbnail);
+    button.addEventListener('click', () => {
+      showImage(index);
+      selectImage(index);
+    });
+    thumbnails.append(button);
+    return button;
+  });
+
+  closeButton.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    returnFocus?.focus();
+  });
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const activeIndex = thumbnailButtons.findIndex(
+      (button) => button.getAttribute('aria-pressed') === 'true',
+    );
+    const nextIndex = (activeIndex + (event.key === 'ArrowRight' ? 1 : -1) + mediaItems.length)
+      % mediaItems.length;
+    showImage(nextIndex);
+    selectImage(nextIndex);
+  });
+
+  content.append(closeButton, stage, thumbnails);
+  dialog.append(content);
+
+  return {
+    dialog,
+    open(index, trigger) {
+      returnFocus = trigger;
+      showImage(index);
+      dialog.showModal();
+      closeButton.focus();
+    },
+  };
+}
+
 function createGallery(gallery, mediaItems) {
   const maxVisibleThumbnails = 5;
   const viewer = document.createElement('div');
@@ -64,6 +153,15 @@ function createGallery(gallery, mediaItems) {
   thumbnails.setAttribute('role', 'group');
   thumbnails.setAttribute('aria-label', 'Product images');
   gallery.dataset.imageCount = String(mediaItems.length);
+  let selectedIndex = 0;
+  const selectImage = (index) => {
+    selectedIndex = index;
+    stage.replaceChildren(mediaItems[index].cloneNode(true));
+    stage.querySelector('img')?.setAttribute('loading', 'eager');
+    thumbnails.querySelectorAll('.product-detail-gallery-thumbnail').forEach((button, buttonIndex) => {
+      button.setAttribute('aria-pressed', String(buttonIndex === index));
+    });
+  };
 
   mediaItems.forEach((media, index) => {
     const image = imageFor(media);
@@ -80,46 +178,31 @@ function createGallery(gallery, mediaItems) {
     thumbnailImage.alt = '';
     thumbnailImage.loading = 'lazy';
     button.append(thumbnail);
-    button.addEventListener('click', () => {
-      stage.replaceChildren(media.cloneNode(true));
-      stage.querySelector('img')?.setAttribute('loading', 'eager');
-      thumbnails.querySelectorAll('button').forEach((thumbnailButton) => {
-        thumbnailButton.setAttribute('aria-pressed', String(thumbnailButton === button));
-      });
-    });
+    button.addEventListener('click', () => selectImage(index));
 
     thumbnails.append(button);
   });
 
+  console.log("mediaItems.length: ", mediaItems.length);
   if (mediaItems.length > maxVisibleThumbnails) {
     const moreButton = document.createElement('button');
-    let expanded = false;
     const hiddenThumbnails = [...thumbnails.querySelectorAll('button[hidden]')];
+    const lightbox = createLightbox(mediaItems, selectImage);
 
     moreButton.type = 'button';
     moreButton.className = 'product-detail-gallery-more';
     moreButton.textContent = `+${hiddenThumbnails.length}`;
-    moreButton.setAttribute('aria-expanded', 'false');
-    moreButton.setAttribute('aria-label', `Show ${hiddenThumbnails.length} more product images`);
-    moreButton.addEventListener('click', () => {
-      expanded = !expanded;
-      hiddenThumbnails.forEach((button) => {
-        button.hidden = !expanded;
-      });
-      moreButton.textContent = expanded ? 'Show fewer' : `+${hiddenThumbnails.length}`;
-      moreButton.setAttribute('aria-expanded', String(expanded));
-      moreButton.setAttribute(
-        'aria-label',
-        expanded ? 'Show fewer product images' : `Show ${hiddenThumbnails.length} more product images`,
-      );
-    });
+    moreButton.setAttribute('aria-haspopup', 'dialog');
+    moreButton.setAttribute('aria-label', `View all ${mediaItems.length} product images`);
+    moreButton.addEventListener('click', () => lightbox.open(selectedIndex, moreButton));
     thumbnails.append(moreButton);
+    gallery.append(lightbox.dialog);
   }
 
-  stage.append(mediaItems[0].cloneNode(true));
-  stage.querySelector('img')?.setAttribute('loading', 'eager');
+  selectImage(0);
   viewer.append(stage, thumbnails);
-  gallery.replaceChildren(viewer);
+  const lightbox = gallery.querySelector('.product-detail-gallery-lightbox');
+  gallery.replaceChildren(viewer, ...(lightbox ? [lightbox] : []));
 }
 
 function getProduct(section, detailBlock, infoCell, mediaCell) {

@@ -185,7 +185,7 @@ function createSummary(config, items) {
   row(config['total-label'], subtotal, 'checkout-order-total');
 
   const wrapper = el('p', 'button-wrapper');
-  const button = el('button', 'button success contained md full-width');
+  const button = el('button', 'button primary contained md full-width');
   const buttonLabel = el('span', 'button-label', config['place-order-label']);
 
   button.type = 'button';
