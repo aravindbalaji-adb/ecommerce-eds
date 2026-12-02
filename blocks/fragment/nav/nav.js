@@ -1,6 +1,6 @@
-import { getMetadata } from '../../scripts/aem.js';
-import { getUser } from '../../scripts/user-store.js';
-import { loadFragment } from '../fragment/fragment.js';
+import { getMetadata } from '../../../scripts/aem.js';
+import { getUser } from '../../../scripts/user-store.js';
+import { loadFragment } from '../fragment.js';
 
 // media query match that indicates mobile/tablet width
 const isDesktop = window.matchMedia('(min-width: 900px)');
