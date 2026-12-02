@@ -162,6 +162,7 @@ export default async function decorate(block) {
 
   const sections = [...nav.children];
   const brandSection = sections.find((section) => section.querySelector('picture img'));
+  const brandMarker = brandSection && brandSection.querySelector('picture img');
   const searchSection = sections.find((section) => (
     section.querySelector('.search-wrapper, .search.block, .search-dropdown')
   ));
@@ -193,10 +194,6 @@ export default async function decorate(block) {
     && navigationSection.querySelector('.columns-wrapper');
   const links = columnsWrapper ? columnsWrapper.querySelectorAll('a[href]') : [];
   const toolIcon = toolsSection && getToolIcon(toolsSection);
-  const navigationPrecedesTools = columnsWrapper && toolIcon
-    && Boolean(
-      columnsWrapper.compareDocumentPosition(toolIcon) & Node.DOCUMENT_POSITION_FOLLOWING,
-    );
   let navigationList;
   if (links.length) {
     navigationList = document.createElement('ul');
@@ -207,7 +204,6 @@ export default async function decorate(block) {
       item.append(link);
       navigationList.append(item);
     });
-    columnsWrapper.remove();
   }
 
   const knownSections = new Set([
@@ -216,26 +212,32 @@ export default async function decorate(block) {
     navigationSection,
     toolsSection,
   ].filter(Boolean));
-  [searchSection, navigationSection].forEach((section) => {
-    if (section && section !== brandSection && section !== toolsSection) section.remove();
-  });
   const orderedContent = [];
   sections.forEach((section) => {
-    if (section === brandSection) orderedContent.push(brandSection);
-    if (section === searchSection && searchContainer) orderedContent.push(searchContainer);
-
-    if (section === navigationSection && section === toolsSection) {
-      if (navigationPrecedesTools) {
-        orderedContent.push(navigationList, toolsSection);
-      } else {
-        orderedContent.push(toolsSection, navigationList);
-      }
-    } else {
-      if (section === navigationSection) orderedContent.push(navigationList);
-      if (section === toolsSection) orderedContent.push(toolsSection);
+    const items = [];
+    if (section === brandSection) items.push({ source: brandMarker, element: brandSection });
+    if (section === searchSection && searchContainer) {
+      items.push({ source: searchContent, element: searchContainer });
     }
+    if (section === navigationSection && navigationList) {
+      items.push({ source: columnsWrapper, element: navigationList });
+    }
+    if (section === toolsSection) items.push({ source: toolIcon, element: toolsSection });
+    if (!knownSections.has(section)) items.push({ source: section, element: section });
 
-    if (!knownSections.has(section)) orderedContent.push(section);
+    items.sort((first, second) => {
+      if (first.source === second.source) return 0;
+      const position = first.source.compareDocumentPosition(second.source);
+      if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+      if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+      return 0;
+    });
+    orderedContent.push(...items.map((item) => item.element));
+  });
+
+  if (navigationList) columnsWrapper.remove();
+  [searchSection, navigationSection].forEach((section) => {
+    if (section && section !== brandSection && section !== toolsSection) section.remove();
   });
   nav.replaceChildren(...new Set(orderedContent.filter(Boolean)));
 

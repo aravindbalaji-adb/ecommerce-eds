@@ -619,11 +619,9 @@ header .navigation-list > .navigation-item > a {
   .header-wrapper nav,
   .header-wrapper nav[aria-expanded='false'],
   .header-wrapper nav[aria-expanded='true'] {
-    display: grid;
-    grid-template:
-      'hamburger brand tools' var(--space-16)
-      'search search search' auto
-      'navigation navigation navigation' auto / auto minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     min-height: 0;
     height: auto;
     gap: 0 var(--space-4);
@@ -638,6 +636,7 @@ header .navigation-list > .navigation-item > a {
 
   .header-wrapper nav .search-container,
   .header-wrapper nav .navigation-list {
+    flex: 0 0 100%;
     align-self: stretch;
     width: 100%;
     max-width: none;
@@ -684,10 +683,6 @@ header .navigation-list > .navigation-item > a {
   .header-wrapper nav,
   .header-wrapper nav[aria-expanded='false'],
   .header-wrapper nav[aria-expanded='true'] {
-    grid-template:
-      'hamburger brand tools' var(--space-12)
-      'search search search' auto
-      'navigation navigation navigation' auto / auto minmax(0, 1fr) auto;
     gap: 0 var(--space-2);
     padding-inline: var(--space-4);
   }
