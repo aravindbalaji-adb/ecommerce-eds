@@ -6,7 +6,6 @@ import showToast from '../../scripts/toast.js';
 const SCAN_PAY_ENABLED = false;
 const ACCOUNT_URL = '/account?type=overview';
 const ORDER_REDIRECT_DELAY = 1500;
-const TAX_RATE = 0.18;
 
 // Address comes from the single `user` entry; the default is seeded on first visit.
 function getAddress() {
@@ -27,7 +26,7 @@ const DEFAULT_CONFIG = {
   'cash-pay-description': '',
   'order-summary-title': 'Order Summary',
   'subtotal-label': 'Subtotal',
-  'tax-label': 'Estimated Tax',
+  'shipping-label': 'Shipping',
   'total-label': 'Total Amount',
   'place-order-label': 'Place Order',
   'secure-payment-text': '',
@@ -157,15 +156,18 @@ function createSummary(config, items) {
   heading.id = 'checkout-order-title';
   aside.setAttribute('aria-labelledby', heading.id);
 
-  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const tax = Math.round(subtotal * TAX_RATE);
+  const subtotal = items.reduce((sum, item) => (
+    sum + ((Number(item.price) || 0) * (Number(item.quantity) || 1))
+  ), 0);
 
   const list = el('ul', 'checkout-order-items');
   items.forEach((item) => {
     const li = el('li', 'checkout-order-item');
     li.append(
       el('span', '', `${item.name} × ${item.quantity}`),
-      el('span', '', formatCurrency(item.price * item.quantity)),
+      el('span', '', Number(item.price) > 0
+        ? formatCurrency(Number(item.price) * (Number(item.quantity) || 1))
+        : 'Price unavailable'),
     );
     list.append(li);
   });
@@ -177,8 +179,10 @@ function createSummary(config, items) {
     rows.append(wrap);
   };
   row(config['subtotal-label'], subtotal);
-  row(config['tax-label'], tax);
-  row(config['total-label'], subtotal + tax, 'checkout-order-total');
+  const shipping = el('div', 'checkout-order-row');
+  shipping.append(el('dt', '', config['shipping-label']), el('dd', '', 'Free'));
+  rows.append(shipping);
+  row(config['total-label'], subtotal, 'checkout-order-total');
 
   const wrapper = el('p', 'button-wrapper');
   const button = el('button', 'button success contained md full-width');
@@ -187,30 +191,30 @@ function createSummary(config, items) {
   button.type = 'button';
   button.title = config['place-order-label'];
   button.append(buttonLabel);
-  button.disabled = true;
+  button.disabled = !items.length;
   wrapper.append(button);
 
   const status = el('p', 'checkout-status');
   status.setAttribute('role', 'status');
+  if (!items.length) status.textContent = 'Your cart is empty. Add items before placing an order.';
 
   aside.append(heading, list, rows, wrapper, status);
   if (config['secure-payment-text']) {
     aside.append(el('p', 'checkout-secure', config['secure-payment-text']));
   }
   return {
-    aside, button, status, subtotal, tax, total: subtotal + tax,
+    aside, button, status, subtotal, total: subtotal,
   };
 }
 
 export default function decorate(block) {
   const config = readConfig(block);
   block.textContent = '';
-  const items = readStoredCart().filter((item) => item.selected !== false && item.price > 0);
+  const items = readStoredCart().filter((item) => item.selected !== false);
 
   let method = 'cash-pay';
   let placed = false;
   const summary = createSummary(config, items);
-  summary.button.disabled = false;
   const payment = createPayment(config, (value) => {
     method = value;
     summary.status.textContent = '';
@@ -220,6 +224,10 @@ export default function decorate(block) {
   summary.button.addEventListener('click', (event) => {
     event.preventDefault();
     if (placed) return;
+    if (items.some((item) => !Number.isFinite(Number(item.price)) || Number(item.price) <= 0)) {
+      summary.status.textContent = 'One or more items have no available price. Return to your cart and try again.';
+      return;
+    }
     if (!method) {
       summary.status.textContent = `${config['payment-title']}.`;
       return;
@@ -247,7 +255,6 @@ export default function decorate(block) {
         id, name, price, quantity,
       })),
       subtotal: summary.subtotal,
-      tax: summary.tax,
       total: summary.total,
       address,
     });

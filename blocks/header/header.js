@@ -1,5 +1,6 @@
 import { getMetadata } from '../../scripts/aem.js';
 import { getUser } from '../../scripts/user-store.js';
+import { formatCurrency } from '../../scripts/cart-state.js';
 import { loadFragment } from '../fragment/fragment.js';
 
 // media query match that indicates mobile/tablet width
@@ -32,6 +33,106 @@ function updateHeaderCounts(nav) {
 
   updateLinkCount(favoriteLink, user.favorites.length);
   updateLinkCount(cartLink, cartCount);
+}
+
+function createMiniCart(nav) {
+  const cartLink = nav.querySelector('.nav-tools a[title="Cart"], .nav-tools a[href$="/cart"]');
+  const tools = cartLink?.closest('.nav-tools');
+  if (!cartLink || !tools || !cartLink.parentElement) return () => {};
+
+  const toggle = document.createElement('button');
+  toggle.className = 'nav-mini-cart-toggle';
+  toggle.type = 'button';
+  toggle.textContent = '⌄';
+  toggle.setAttribute('aria-label', 'Show mini cart');
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', 'header-mini-cart');
+  cartLink.insertAdjacentElement('afterend', toggle);
+
+  const panel = document.createElement('aside');
+  panel.className = 'nav-mini-cart';
+  panel.id = 'header-mini-cart';
+  panel.hidden = true;
+  panel.setAttribute('aria-label', 'Mini cart');
+  tools.append(panel);
+
+  const close = () => {
+    panel.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+  };
+  toggle.addEventListener('click', () => {
+    const expanded = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!expanded));
+    panel.hidden = expanded;
+  });
+  panel.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      close();
+      toggle.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (!tools.contains(event.target)) close();
+  });
+
+  return () => {
+    const cart = getUser().cart;
+    const count = cart.reduce((total, item) => {
+      const { quantity: cartQuantity } = item;
+      const quantity = Number(cartQuantity);
+      return total + (Number.isFinite(quantity) && quantity > 0 ? quantity : 1);
+    }, 0);
+    const subtotal = cart.reduce((total, item) => {
+      const { quantity: rawQuantity, price: rawPrice } = item;
+      const quantity = Number(rawQuantity);
+      const safeQuantity = Number.isFinite(quantity) && quantity > 0 ? quantity : 1;
+      return total + ((Number(rawPrice) || 0) * safeQuantity);
+    }, 0);
+    const heading = document.createElement('h2');
+    heading.textContent = `Your cart (${count} ${count === 1 ? 'item' : 'items'})`;
+
+    const list = document.createElement('ul');
+    list.className = 'nav-mini-cart-items';
+    if (!cart.length) {
+      const empty = document.createElement('li');
+      empty.textContent = 'Your cart is empty.';
+      list.append(empty);
+    }
+    cart.slice(0, 3).forEach((item) => {
+      const row = document.createElement('li');
+      const name = document.createElement('span');
+      const price = document.createElement('span');
+      const { quantity: rawQuantity } = item;
+      const parsedQuantity = Number(rawQuantity);
+      const quantity = Number.isFinite(parsedQuantity) && parsedQuantity > 0
+        ? parsedQuantity
+        : 1;
+      name.textContent = `${item.name || item.id} × ${quantity}`;
+      price.textContent = item.price > 0
+        ? formatCurrency(item.price * quantity)
+        : 'Price unavailable';
+      row.append(name, price);
+      list.append(row);
+    });
+
+    if (cart.length > 3) {
+      const more = document.createElement('li');
+      const remaining = cart.length - 3;
+      more.textContent = `${remaining} more ${remaining === 1 ? 'item' : 'items'}`;
+      list.append(more);
+    }
+
+    const total = document.createElement('p');
+    total.className = 'nav-mini-cart-total';
+    total.append('Subtotal: ', document.createTextNode(formatCurrency(subtotal)));
+
+    const viewCart = document.createElement('a');
+    viewCart.className = 'button primary';
+    viewCart.href = cartLink.href;
+    viewCart.textContent = 'View cart';
+    panel.replaceChildren(heading, list, total, viewCart);
+    total.hidden = cart.length === 0;
+  };
 }
 
 function getToolIcon(section) {
@@ -259,7 +360,11 @@ export default async function decorate(block) {
   navWrapper.append(nav);
   block.append(navWrapper);
 
-  const updateCounts = () => updateHeaderCounts(nav);
+  const updateMiniCart = createMiniCart(nav);
+  const updateCounts = () => {
+    updateHeaderCounts(nav);
+    updateMiniCart();
+  };
   updateCounts();
   document.addEventListener('user:change', updateCounts);
   window.addEventListener('storage', (event) => {

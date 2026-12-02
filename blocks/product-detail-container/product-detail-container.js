@@ -1,3 +1,7 @@
+import { addToCart, buyNow } from '../../scripts/cart-state.js';
+import { toAmount } from '../../scripts/product-utils.js';
+import showToast from '../../scripts/toast.js';
+
 function imageKey(image) {
   const src = image.currentSrc || image.src || image.getAttribute('src') || '';
 
@@ -118,6 +122,69 @@ function createGallery(gallery, mediaItems) {
   gallery.replaceChildren(viewer);
 }
 
+function getProduct(section, detailBlock, infoCell, mediaCell) {
+  const heading = infoCell.querySelector('h1, h2, h3, h4');
+  const priceText = [...infoCell.querySelectorAll('p')]
+    .map((paragraph) => paragraph.textContent)
+    .find((text) => /(?:₹|Rs\.?\s*)[\d,]+(?:\.\d{1,2})?/i.test(text)) || '';
+  const prices = [...priceText.matchAll(/(?:₹|Rs\.?\s*)([\d,]+(?:\.\d{1,2})?)/gi)]
+    .map((match) => toAmount(match[1]));
+  const image = mediaCell.querySelector('.product-detail-gallery-stage img, picture img, img');
+  const pageSlug = window.location.pathname.split('/').filter(Boolean).pop() || 'product';
+  const productId = section.dataset.productId
+    || detailBlock.dataset.productId
+    || document.querySelector('meta[name="product-id"]')?.content
+    || pageSlug;
+  const productText = infoCell.textContent.toLowerCase();
+  let stock = '';
+  if (/out of stock|sold out/.test(productText)) {
+    stock = 'Out of stock';
+  } else if (/in stock/.test(productText)) {
+    stock = 'In stock';
+  }
+
+  return {
+    id: productId,
+    name: heading?.textContent.trim() || document.title,
+    image: image?.currentSrc || image?.src || '',
+    price: prices[0] || 0,
+    mrp: prices[1] || prices[0] || 0,
+    stock,
+    attributes: [],
+  };
+}
+
+function decoratePurchaseActions(infoCell, product) {
+  infoCell.querySelectorAll('a[href]').forEach((link) => {
+    const label = `${link.textContent} ${link.getAttribute('title') || ''}`.toLowerCase();
+    const href = new URL(link.href, window.location.href).pathname;
+    const buyButton = /buy now|checkout/.test(label) || href.endsWith('/checkout');
+    const addButton = /add to cart/.test(label) || href.endsWith('/cart');
+
+    if (!buyButton && !addButton) return;
+
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (!product.name || !product.price) {
+        showToast('Product details or price are missing. Please try again later.', { type: 'error' });
+        return;
+      }
+      if (product.stock === 'Out of stock') {
+        showToast('This product is currently out of stock.', { type: 'error' });
+        return;
+      }
+
+      if (buyButton) {
+        buyNow(product);
+        window.location.assign(link.href);
+      } else {
+        addToCart(product);
+        showToast(`${product.name} added to your cart.`);
+      }
+    });
+  });
+}
+
 /**
  * Enhances an authored product section containing a Columns detail block and an
  * optional Columns block with the `image-gallery` style.
@@ -165,6 +232,8 @@ export default function decorate(section) {
     primaryMedia.forEach((media) => removeImage(media, mediaCell));
     mediaCell.append(galleryWrapper);
   }
+
+  decoratePurchaseActions(infoCell, getProduct(section, detailBlock, infoCell, mediaCell));
 
   const tableWrapper = section.querySelector('.table-wrapper');
   tableWrapper?.classList.add('product-detail-specifications');
