@@ -173,29 +173,36 @@ function getButtonOptions(link) {
  * @param {HTMLElement} main The main container element
  */
 export function decorateButtons(element) {
-  console.log("element: button", element);
   element.querySelectorAll('a').forEach((a) => {
     a.title = a.title || a.textContent;
-    if (a.href !== a.textContent) {
-      const up = a.parentElement;
-      const twoup = a.parentElement.parentElement;
-      if (!a.querySelector('img')) {  
-        if (up.childNodes.length === 1 && (up.tagName === 'P' || up.tagName === 'DIV')) {
-          a.className = 'button primary'; // default
-          up.classList.add('button-container');
-        }
-        if (up.childNodes.length === 1 && up.tagName === 'STRONG'
-          && twoup.childNodes.length === 1 && twoup.tagName === 'P') {
-          a.className = 'button primary';
-          twoup.classList.add('button-container');
-        }
-        if (up.childNodes.length === 1 && up.tagName === 'EM'
-          && twoup.childNodes.length === 1 && twoup.tagName === 'P') {
-          a.className = 'button secondary';
-          twoup.classList.add('button-container');
-        }
-      }
+    if (a.href === a.textContent.trim() || a.querySelector('img')) {
+      return;
     }
+
+    const parent = a.parentElement;
+    const isEmphasis = parent?.matches('strong, em');
+    const wrapper = isEmphasis ? parent.parentElement : parent;
+    const isFormattedButton = isEmphasis
+      && [...parent.childNodes].every((node) => (
+        node === a || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())
+      ));
+    const isStandaloneButton = parent
+      && (parent.tagName === 'P' || parent.tagName === 'DIV')
+      && [...parent.childNodes].every((node) => (
+        node === a || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())
+      ));
+
+    if (!isFormattedButton && !isStandaloneButton) {
+      return;
+    }
+
+    if (!wrapper || !['P', 'DIV'].includes(wrapper.tagName)) {
+      return;
+    }
+
+    a.classList.remove('primary', 'secondary', 'success', 'accent');
+    a.classList.add('button', isEmphasis && parent.tagName === 'EM' ? 'secondary' : 'primary');
+    wrapper.classList.add('button-container');
   });
 }
 
