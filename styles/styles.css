@@ -7,13 +7,13 @@
 @import url("../design-system/tokens/button.css");
 @import url("../design-system/tokens/form-control.css");
 
-@import url("../blocks/button/button.css");
+@import url("../design-system/components/button.css");
 @import url("../design-system/components/form-controls.css");
 @import url("../design-system/components/toast.css");
 
 @view-transition {
   navigation: auto;
-}
+}   
 
 @media (prefers-reduced-motion: reduce) {
 
@@ -121,19 +121,7 @@ pre {
   background-color: var(--color-surface);
   border-radius: 8px;
 }
-
-
-a:any-link:not(.button) {
-  color: var(--color-action, var(--color-primary));
-  text-decoration: none;
-  overflow-wrap: break-word;
-  text-underline-offset: 0.18em;
-}
-
-a:hover:not(.button) {
-  color: var(--color-action-hover, var(--color-primary));
-  text-decoration: underline;
-}
+ 
 
 button,
 input,

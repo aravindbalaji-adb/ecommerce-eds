@@ -172,44 +172,29 @@ function getButtonOptions(link) {
  * Decorates formatted links to style them as buttons.
  * @param {HTMLElement} main The main container element
  */
-function decorateButtons(main) {
-  main.querySelectorAll('p a[href]').forEach((a) => {
-    const p = a.closest('p');
-    const text = a.textContent.trim();
-
-    // quick structural checks
-    if (a.querySelector('img:not([data-icon-name])') || p.textContent.trim() !== text) return;
-
-    // skip URL display links
-    try {
-      if (new URL(a.href).href === new URL(text, window.location).href) return;
-    } catch { /* continue */ }
-
-    // require authored formatting for buttonization
-    const strong = a.closest('strong');
-    const em = a.closest('em');
-    if (!strong && !em) return;
-
-    const options = getButtonOptions(a);
-    a.title = a.title || a.textContent.trim();
-    p.className = 'button-wrapper';
-    a.className = 'button';
-    if (strong && em) { // high-impact call-to-action
-      a.classList.add('accent');
-      const outer = strong.contains(em) ? strong : em;
-      outer.replaceWith(a);
-    } else if (strong) {
-      a.classList.add('primary');
-      strong.replaceWith(a);
-    } else {
-      a.classList.add('secondary');
-      em.replaceWith(a);
-    }
-    if (options.classes.length) {
-      if (options.classes.some((className) => ['primary', 'secondary', 'success', 'accent'].includes(className))) {
-        a.classList.remove('primary', 'secondary', 'success', 'accent');
+export function decorateButtons(element) {
+  console.log("element: button", element);
+  element.querySelectorAll('a').forEach((a) => {
+    a.title = a.title || a.textContent;
+    if (a.href !== a.textContent) {
+      const up = a.parentElement;
+      const twoup = a.parentElement.parentElement;
+      if (!a.querySelector('img')) {  
+        if (up.childNodes.length === 1 && (up.tagName === 'P' || up.tagName === 'DIV')) {
+          a.className = 'button primary'; // default
+          up.classList.add('button-container');
+        }
+        if (up.childNodes.length === 1 && up.tagName === 'STRONG'
+          && twoup.childNodes.length === 1 && twoup.tagName === 'P') {
+          a.className = 'button primary';
+          twoup.classList.add('button-container');
+        }
+        if (up.childNodes.length === 1 && up.tagName === 'EM'
+          && twoup.childNodes.length === 1 && twoup.tagName === 'P') {
+          a.className = 'button secondary';
+          twoup.classList.add('button-container');
+        }
       }
-      options.classes.forEach((className) => a.classList.add(className));
     }
   });
 }
@@ -267,7 +252,7 @@ async function inlineButtonIcons(main) {
  * The block reads the category from the URL and filters the product list.
  * @param {Element} main The main element
  */
- 
+
 function buildCategoryListing(main) {
   console.log("Enter category ====>>>>>");
   const slugMatch = window.location.pathname.match(/^\/category\/([^/]+)\/?$/);
