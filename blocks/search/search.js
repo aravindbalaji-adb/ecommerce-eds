@@ -7,7 +7,9 @@ const searchParams = new URLSearchParams(window.location.search);
 const searchPlaceholders = {
   searchNoResults: 'No results found.',
   searchPlaceholder: 'Search products',
+  searchUnavailable: 'Search is temporarily unavailable.',
 };
+const queryIndexRequests = new Map();
 
 function findNextHeading(el) {
   let preceedingEl = el.parentElement.previousElement || el.parentElement.parentElement;
@@ -68,22 +70,32 @@ function highlightTextElements(terms, elements) {
   });
 }
 
-export async function fetchData(source) {
-  const response = await fetch(source);
-  if (!response.ok) {
-    // eslint-disable-next-line no-console
-    console.error('error loading API response', response);
-    return null;
+export function fetchData(source) {
+  if (!queryIndexRequests.has(source)) {
+    const request = fetch(source, { headers: { Accept: 'application/json' } })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Query index request failed: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((json) => {
+        if (!Array.isArray(json.columns) || !Array.isArray(json.data)) {
+          throw new Error('Query index response must contain columns and data arrays.');
+        }
+        return json.data;
+      })
+      .catch((error) => {
+        queryIndexRequests.delete(source);
+        // eslint-disable-next-line no-console
+        console.error(`Unable to load query index "${source}".`, error);
+        return null;
+      });
+
+    queryIndexRequests.set(source, request);
   }
 
-  const json = await response.json();
-  if (!json) {
-    // eslint-disable-next-line no-console
-    console.error('empty API response', source);
-    return null;
-  }
-
-  return json.data;
+  return queryIndexRequests.get(source);
 }
 
 function renderResult(result, searchTerms, titleTag, isDropdown) {
@@ -250,6 +262,16 @@ async function handleSearch(e, block, config) {
   const searchTerms = searchValue.toLowerCase().split(/\s+/).filter((term) => !!term);
 
   const data = await fetchData(config.source);
+  if (block.querySelector('.search-input').value !== searchValue) return;
+  if (!data) {
+    clearSearchResults(block);
+    const searchResults = block.querySelector('.search-results');
+    const unavailableMessage = document.createElement('li');
+    unavailableMessage.textContent = config.placeholders.searchUnavailable;
+    searchResults.append(unavailableMessage);
+    return;
+  }
+
   const filteredData = filterData(searchTerms, data, block.classList.contains('search-dropdown'));
   await renderResults(block, config, filteredData, searchTerms);
 }
