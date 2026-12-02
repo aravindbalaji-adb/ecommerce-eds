@@ -10,7 +10,7 @@ import {
 import { loadCSS } from '../../scripts/aem.js';
 import { createPagination } from './pagination.js';
 import { createProductListBreadcrumb } from '../../scripts/breadcrumb-trails.js';
-import { getRouteParam } from '../../scripts/routes.js';
+import { getCategoryRouteSlug } from '../../scripts/routes.js';
 import toNumber, {
   formatPrice,
   normalizeValue,
@@ -107,6 +107,11 @@ function matchesCategory(entry, category) {
     || String(entry.path || '').startsWith(`/products/${category}/`);
 }
 
+function getEntrySlug(entry) {
+  const value = String(entry.slug || entry.path || '');
+  return value.split(/[/?#]/).filter(Boolean).pop() || '';
+}
+
 /**
  * Converts a product-list entry into the product shape used by cards and filters.
  * Offer metadata takes precedence over the legacy discounted-price field.
@@ -128,7 +133,7 @@ function mapIndexEntry(entry) {
   return {
     id: productId,
     'product-id': productId,
-    slug: entry.slug || '',
+    slug: getEntrySlug(entry),
     path: entry.path,
     title: entry.name || entry.title || '',
     subtitle: entry.subtitle || '',
@@ -190,7 +195,7 @@ function createItemListSchema(products, name) {
  *
  * The page URL category has priority:
  *
- * /category/mobiles
+ * /pages/category/mobiles
  * /products?category=mobiles
  *
  * Products come from the JSON endpoint authored in the block.
@@ -215,7 +220,7 @@ function getBlockConfig(block) {
 
   const queryCategory =
     normalizeValue(
-      getRouteParam('/category') || searchParams.get('category'),
+      getCategoryRouteSlug() || searchParams.get('category'),
     );
 
   return {
@@ -1046,9 +1051,9 @@ function renderBlockError(
  * Supports:
  *
  * /products
- * /category/mobiles
- * /category/laptops
- * /category/small-appliances
+ * /pages/category/mobiles
+ * /pages/category/laptops
+ * /pages/category/small-appliances
  *
  * @param {HTMLElement} block Product List block
  */
@@ -1056,7 +1061,7 @@ export default async function decorate(block) {
   const { category, endpoint } = getBlockConfig(block);
   console.log("category, endpoint: ", category, endpoint);
 
-  const routeCategory = normalizeValue(getRouteParam('/category'));
+  const routeCategory = normalizeValue(getCategoryRouteSlug());
   // null means the index could not be loaded, so the listing is not blocked.
   const isCategoryIndexed = routeCategory
     ? await findCategoryPage(routeCategory).then(

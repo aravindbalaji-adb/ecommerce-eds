@@ -256,13 +256,13 @@ async function inlineButtonIcons(main) {
 }
 
 /**
- * Adds a product list block to an empty /category/<slug> page.
+ * Adds a product list block to an empty category route.
  * The block reads the category from the URL and filters the product list.
  * @param {Element} main The main element
  */
 
 function buildCategoryListing(main) {
-  const slugMatch = window.location.pathname.match(/^\/category\/([^/]+)\/?$/);
+  const slugMatch = window.location.pathname.match(/^\/(?:pages\/)?category\/([^/]+)\/?$/);
   if (!slugMatch || main.textContent.trim() || main.querySelector('.product-list')) {
     return;
   }

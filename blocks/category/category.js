@@ -74,8 +74,11 @@ function createCategoryItem(category) {
     return null;
   }
 
-  const categoryUrl = String(link).trim()
-    || getCategoryUrl(toSlug(slug || categoryName));
+  const authoredLink = String(link).trim();
+  const categorySlug = toSlug(slug || categoryName);
+  const categoryUrl = authoredLink
+    ? authoredLink.replace(/^\/category(?=\/|$)/, '/pages/category')
+    : getCategoryUrl(categorySlug);
 
   const item = document.createElement('li');
 
@@ -186,7 +189,7 @@ async function fetchCategories(source) {
     const data = await getCategoryList(source);
 
     return data
-      .filter((item) => (!item.path || /^\/category\/[^/]+\/?$/.test(item.path))
+      .filter((item) => (!item.path || /^\/(?:pages\/)?category\/[^/]+\/?$/.test(item.path))
         && String(item.name || '').trim()
         && isEnabled(item.enabled))
       .sort(compareBySortOrder);
@@ -293,6 +296,7 @@ function renderEmptyState(block) {
  * @param {HTMLElement} block Category block
  */
 export default async function decorate(block) {
+  console.log("block: ", block);
   console.log("block:category ---><< ", block);
   const source = block.querySelector('a[href]')?.getAttribute('href')?.trim();
 

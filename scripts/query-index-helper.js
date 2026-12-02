@@ -1,3 +1,5 @@
+import { getCategoryUrl } from './routes.js';
+
 const listPromises = new Map();
 let categoryListEndpoint;
 
@@ -106,7 +108,8 @@ export async function findCategoryPage(slug) {
     return null;
   }
 
-  const path = `/category/${slug}`.replace(/\/+$/, '');
+  const path = getCategoryUrl(slug).replace(/\/+$/, '');
+  const legacyPath = `/category/${slug}`.replace(/\/+$/, '');
   const authoredEndpoint = [...document.querySelectorAll('.category a[href]')]
     .map((link) => link.getAttribute('href')?.trim())
     .find((endpoint) => endpoint && /\.json(?:[?#]|$)/i.test(endpoint));
@@ -120,6 +123,7 @@ export async function findCategoryPage(slug) {
 
   return categories.find((category) => (
     String(category.path || '').replace(/\/+$/, '') === path
+    || String(category.path || '').replace(/\/+$/, '') === legacyPath
     || String(category.slug || '').trim() === slug
   )) || null;
 }
