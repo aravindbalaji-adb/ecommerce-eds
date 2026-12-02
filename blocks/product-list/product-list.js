@@ -19,6 +19,7 @@ import { setStructuredData } from '../../scripts/seo.js';
 import { createFilters, filterProducts } from './filters.js';
 import { findCategoryPage, getProductList } from '../../scripts/query-index-helper.js';
 import { isFavorite, setFavorite } from '../../scripts/user-store.js';
+console.log("enter product list");
 
 const SORT_OPTIONS = [
   {

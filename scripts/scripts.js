@@ -267,6 +267,7 @@ async function inlineButtonIcons(main) {
  * The block reads the category from the URL and filters the product list.
  * @param {Element} main The main element
  */
+ 
 function buildCategoryListing(main) {
   const slugMatch = window.location.pathname.match(/^\/category\/([^/]+)\/?$/);
   if (!slugMatch || main.textContent.trim() || main.querySelector('.product-list')) {

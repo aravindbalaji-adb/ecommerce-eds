@@ -173,6 +173,7 @@ function createNavigationButton(direction, label) {
  * @param {string} source JSON endpoint
  * @returns {Promise<Object[]>}
  */
+console.log("enter category   ");
 async function fetchCategories(source) {
   try {
     const data = await getCategoryList(source);
@@ -285,6 +286,7 @@ function renderEmptyState(block) {
  * @param {HTMLElement} block Category block
  */
 export default async function decorate(block) {
+  console.log("block:category ---><< ", block);
   const source = block.querySelector('a[href]')?.getAttribute('href')?.trim();
 
   if (!source) {
