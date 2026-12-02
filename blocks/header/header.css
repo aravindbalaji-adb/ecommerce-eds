@@ -222,7 +222,9 @@ header nav .nav-sections ul>li>ul>li {
   max-height: var(--space-12);
   object-fit: contain;
 }
-
+header .navigation-list>.navigation-item a:focus{
+  outline:0
+}
 header .navigation-list>.navigation-item>a {
   display: flex;
   align-items: center;
@@ -413,13 +415,7 @@ button.button.primary:focus-visible {
   font-weight: 500;
 }
 
-
-.header-wrapper nav .navigation-item:focus-within {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 0;
-  border-radius: var(--radius-sm);
-}
-
+ 
 .header-wrapper nav .nav-tools .default-content-wrapper>p>a:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: var(--space-1);

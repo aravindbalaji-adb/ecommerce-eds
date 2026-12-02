@@ -156,14 +156,7 @@ function mapIndexEntry(entry) {
  */
 async function fetchProducts(category, endpoint) {
   const entries = await getProductList(endpoint);
-
-  return entries
-    .filter((entry) => (
-      String(entry['product-id'] || '').trim()
-      && entry.path
-      && matchesCategory(entry, category)
-    ))
-    .map(mapIndexEntry);
+  return entries.map(mapIndexEntry);
 }
 
 /**
