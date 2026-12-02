@@ -9,7 +9,7 @@ footer .footer {
   --footer-green-hover: #c8ebd0;
 }
 
-footer .footer > div {
+footer .footer>div {
   display: flex;
   flex-direction: column;
   gap: 32px;
@@ -24,12 +24,25 @@ footer .footer .footer-columns {
   gap: 32px 24px;
 }
 
-footer .footer .footer-columns > .section {
+footer .footer .footer-links a {
+  background: transparent;
+  border: 0;
+}
+
+footer a.button.primary:hover,
+a.button.primary:focus-visible,
+button.button.primary:hover,
+button.button.primary:focus-visible {
+  color: unset;
+  background: transparent;
+}
+
+footer .footer .footer-columns>.section {
   flex: 1 1 calc(50% - 12px);
 }
 
-footer .footer .footer-columns > .footer-brand,
-footer .footer .footer-columns > .footer-social {
+footer .footer .footer-columns>.footer-brand,
+footer .footer .footer-columns>.footer-social {
   flex-basis: 100%;
 }
 
@@ -51,8 +64,8 @@ footer .footer .footer-links a {
   padding-block: 8px;
 }
 
-footer .footer .footer-brand strong + br,
-footer .footer .footer-brand strong + br + br {
+footer .footer .footer-brand strong+br,
+footer .footer .footer-brand strong+br+br {
   display: none;
 }
 
@@ -195,8 +208,8 @@ footer .footer .footer-copy {
 }
 
 /* desktop */
-@media (width >= 900px) {
-  footer .footer > div {
+@media (width >=900px) {
+  footer .footer>div {
     padding: 32px 32px 16px;
   }
 
@@ -204,12 +217,12 @@ footer .footer .footer-copy {
     flex-wrap: nowrap;
   }
 
-  footer .footer .footer-columns > .section,
-  footer .footer .footer-columns > .footer-social {
+  footer .footer .footer-columns>.section,
+  footer .footer .footer-columns>.footer-social {
     flex: 1 1 0;
   }
 
-  footer .footer .footer-columns > .footer-brand {
+  footer .footer .footer-columns>.footer-brand {
     flex: 1.5 1 0;
   }
 }
