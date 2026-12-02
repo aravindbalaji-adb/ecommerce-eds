@@ -2,6 +2,8 @@ import { createSelect } from '../form-control/form-control.js';
 import {
   EMPTY_ICON,
   FILTER_ICON,
+  HEART_FILLED_ICON,
+  HEART_ICON,
   PRODUCT_FALLBACK_IMAGE,
   STAR_ICON,
 } from '../../scripts/svg.js';
@@ -141,6 +143,7 @@ function mapIndexEntry(entry) {
     'original-price': hasDiscount ? regularPrice : '',
     discount,
     'stock-status': entry['stock-status'] || '',
+    'wishlist-enabled': toBoolean(entry['wishlist-enabled'], true),
   };
 }
 
@@ -228,38 +231,6 @@ function getBlockConfig(block) {
       || normalizeValue(authoredText),
     endpoint,
   };
-}
-
-/**
- * Creates an accessible icon-only button.
- *
- * @param {string} label Accessible label
- * @param {string} symbol Visible symbol
- * @returns {HTMLButtonElement}
- */
-function createIconButton(label, symbol) {
-  const button =
-    document.createElement('button');
-
-  button.type = 'button';
-  button.setAttribute(
-    'aria-label',
-    label,
-  );
-
-  const icon =
-    document.createElement('span');
-
-  icon.setAttribute(
-    'aria-hidden',
-    'true',
-  );
-
-  icon.textContent = symbol;
-
-  button.append(icon);
-
-  return button;
 }
 
 /**
@@ -500,72 +471,37 @@ function createPricing(product) {
  * @returns {HTMLButtonElement|null}
  */
 function createWishlistButton(product) {
-  if (
-    !toBoolean(
-      product['wishlist-enabled'],
-    )
-  ) {
-    return null;
-  }
+  if (!toBoolean(product['wishlist-enabled'], true)) return null;
 
-  const button =
-    createIconButton(
-      `Add ${product.title || 'product'} to wishlist`,
-      'â™¡',
+  const button = document.createElement('button');
+  const icon = document.createElement('img');
+  const title = product.title || 'product';
+  let isActive = isFavorite(product.id);
+
+  button.type = 'button';
+  button.className = 'product-card-wishlist';
+  icon.alt = '';
+  icon.setAttribute('aria-hidden', 'true');
+  button.append(icon);
+
+  const update = () => {
+    button.setAttribute('aria-pressed', String(isActive));
+    button.setAttribute(
+      'aria-label',
+      isActive ? `Remove ${title} from wishlist` : `Add ${title} to wishlist`,
     );
+    icon.src = isActive ? HEART_FILLED_ICON : HEART_ICON;
+  };
 
-  button.className =
-    'product-card-wishlist';
-
-  const isActive = isFavorite(product.id);
-
-  button.setAttribute(
-    'aria-pressed',
-    String(isActive),
-  );
-
-  button.setAttribute(
-    'aria-label',
-    isActive
-      ? `Remove ${product.title || 'product'} from wishlist`
-      : `Add ${product.title || 'product'} to wishlist`,
-  );
-
-  button.textContent =
-    isActive ? 'â™¥' : 'â™¡';
-
-  button.addEventListener(
-    'click',
-    () => {
-      const isActive =
-        button.getAttribute(
-          'aria-pressed',
-        ) === 'true';
-
-      const nextState =
-        !isActive;
-
-      button.setAttribute(
-        'aria-pressed',
-        String(nextState),
-      );
-
-      button.setAttribute(
-        'aria-label',
-        nextState
-          ? `Remove ${product.title || 'product'} from wishlist`
-          : `Add ${product.title || 'product'} to wishlist`,
-      );
-
-      button.textContent =
-        nextState ? 'â™¥' : 'â™¡';
-
-      setFavorite({
-        ...product,
-        image: product.image || product['image-url'] || '',
-      }, nextState);
-    },
-  );
+  button.addEventListener('click', () => {
+    isActive = !isActive;
+    update();
+    setFavorite({
+      ...product,
+      image: product.image || product['image-url'] || '',
+    }, isActive);
+  });
+  update();
 
   return button;
 }
@@ -1080,6 +1016,7 @@ function updateQueryParameter(
 function renderBlockError(
   block,
   message,
+  category = '',
 ) {
   const empty =
     document.createElement('div');
@@ -1104,7 +1041,10 @@ function renderBlockError(
     description,
   );
 
-  block.replaceChildren(empty);
+  block.replaceChildren(
+    createProductListBreadcrumb(category, formatLabel(category)),
+    empty,
+  );
 }
 
 /**
@@ -1136,6 +1076,7 @@ export default async function decorate(block) {
     renderBlockError(
       block,
       `Category not found: ${formatLabel(routeCategory)}.`,
+      routeCategory,
     );
 
     return;
@@ -1150,6 +1091,7 @@ export default async function decorate(block) {
       category
         ? `No products are available for ${formatLabel(category)}.`
         : 'No products are available.',
+      category,
     );
 
     return;

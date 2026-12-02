@@ -1,9 +1,8 @@
 import { formatCurrency, readStoredCart, removeSelectedFromStoredCart } from '../../scripts/cart-state.js';
 import { addOrder, getUser, saveUser } from '../../scripts/user-store.js';
+import getCommercePlaceholders from '../../scripts/commerce-placeholders.js';
 import showToast from '../../scripts/toast.js';
 
-// Scan & Pay is hidden temporarily; set to true to show the QR option again.
-const SCAN_PAY_ENABLED = false;
 const ACCOUNT_URL = '/account?type=overview';
 const ORDER_REDIRECT_DELAY = 1500;
 
@@ -41,7 +40,7 @@ function el(tag, className, text) {
 
 // Authored as key | value rows; a link or image cell keeps its URL
 function readConfig(block) {
-  const config = { ...DEFAULT_CONFIG };
+  const config = {};
   block.querySelectorAll(':scope > div').forEach((row) => {
     const [keyCell, valueCell] = [...row.children];
     const key = keyCell?.textContent.trim().toLowerCase();
@@ -123,7 +122,7 @@ function createPayment(config, onSelect) {
   });
   const options = [cash];
 
-  if (SCAN_PAY_ENABLED) {
+  if (config['qr-code'] || config['upi-id']) {
     const qrPanel = createQrPanel(config);
     const scan = createOption({
       id: 'scan-pay',
@@ -207,8 +206,12 @@ function createSummary(config, items) {
   };
 }
 
-export default function decorate(block) {
-  const config = readConfig(block);
+export default async function decorate(block) {
+  const placeholders = await getCommercePlaceholders('checkout-placeholders');
+  const config = {
+    ...DEFAULT_CONFIG,
+    ...placeholders,
+  };
   block.textContent = '';
   const items = readStoredCart().filter((item) => item.selected !== false);
 

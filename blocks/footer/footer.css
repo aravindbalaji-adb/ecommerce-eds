@@ -27,6 +27,7 @@ footer .footer .footer-columns {
 footer .footer .footer-links a {
   background: transparent;
   border: 0;
+  padding-left: 0;
 }
 
 footer a.button.primary:hover,

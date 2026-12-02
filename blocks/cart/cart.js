@@ -2,6 +2,7 @@ import { TRASH_ICON } from '../../scripts/svg.js';
 import {
   formatCurrency, readStoredCart, setCartItems,
 } from '../../scripts/cart-state.js';
+import getCommercePlaceholders from '../../scripts/commerce-placeholders.js';
 
 const DEFAULT_CONFIG = {
   'empty-message': 'Your cart is empty.',
@@ -18,7 +19,7 @@ function el(tag, className, text) {
 
 // Authored as key | value rows
 function readConfig(block) {
-  const config = { ...DEFAULT_CONFIG };
+  const config = {};
   block.querySelectorAll(':scope > div').forEach((row) => {
     const [keyCell, valueCell] = [...row.children];
     const key = keyCell?.textContent.trim();
@@ -184,8 +185,13 @@ function renderItem(item, items, render) {
   return li;
 }
 
-export default function decorate(block) {
-  const config = readConfig(block);
+export default async function decorate(block) {
+  const placeholders = await getCommercePlaceholders('cart-placeholders');
+  console.log("placeholders: ", placeholders);
+  const config = {
+    ...DEFAULT_CONFIG,
+    ...placeholders,
+  };
   const items = loadItems(config['fallback-image']);
   block.textContent = '';
 

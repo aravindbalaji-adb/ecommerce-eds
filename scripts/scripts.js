@@ -279,6 +279,36 @@ function buildCategoryListing(main) {
 }
 
 /**
+ * Builds commerce blocks for empty cart and checkout routes.
+ * @param {Element} main The main element
+ */
+function buildCommercePage(main) {
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  const blockNames = {
+    '/cart': ['cart', 'cart-summary'],
+    '/checkout': ['checkout'],
+  }[pathname];
+
+  if (
+    !blockNames
+    || main.textContent.trim()
+    || main.querySelector('.block, img, picture, a, table, form')
+  ) {
+    return;
+  }
+
+  main.replaceChildren();
+  blockNames.forEach((name) => {
+    const section = document.createElement('div');
+    const block = document.createElement('div');
+
+    block.className = name;
+    section.append(block);
+    main.append(section);
+  });
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  * @param {{ isFragment?: boolean }} options Decoration options
@@ -289,6 +319,7 @@ export async function decorateMain(main, { isFragment = false } = {}) {
   await buildAutoBlocks(main);
   if (!isFragment) {
     buildCategoryListing(main);
+    buildCommercePage(main);
   }
   decorateSections(main);
   decorateBlocks(main);

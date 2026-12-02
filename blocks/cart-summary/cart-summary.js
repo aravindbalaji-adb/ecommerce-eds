@@ -1,4 +1,5 @@
 import { formatCurrency, getTotals, onCartChange } from '../../scripts/cart-state.js';
+import getCommercePlaceholders from '../../scripts/commerce-placeholders.js';
 
 const DEFAULT_CONFIG = {
   title: 'Order Summary',
@@ -10,7 +11,7 @@ const DEFAULT_CONFIG = {
 };
 
 function readConfig(block) {
-  const config = { ...DEFAULT_CONFIG };
+  const config = {};
   block.querySelectorAll(':scope > div').forEach((row) => {
     const [key, value] = [...row.children].map((cell) => cell.textContent.trim());
     if (key && value) config[key.toLowerCase()] = value;
@@ -25,8 +26,13 @@ function el(tag, className, text) {
   return node;
 }
 
-export default function decorate(block) {
-  const config = readConfig(block);
+export default async function decorate(block) {
+  const placeholders = await getCommercePlaceholders('cart-placeholders');
+  const config = {
+    ...DEFAULT_CONFIG,
+    ...placeholders,
+    title:placeholders['cart-summary-title']
+  };
   block.textContent = '';
   block.setAttribute('role', 'complementary');
   block.setAttribute('aria-labelledby', 'cart-summary-heading');

@@ -274,7 +274,7 @@ async function fetchPlaceholders(prefix = 'default') {
 
   if (!window.placeholders[prefix]) {
     window.placeholders[prefix] = new Promise((resolve) => {
-      fetch(`${prefix === 'default' ? '' : prefix}/placeholders.json`)
+      fetch(`${prefix === 'default' ? '' : prefix}/sheets/placeholders.json`)
         .then((resp) => {
           if (resp.ok) {
             return resp.json();

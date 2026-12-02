@@ -43,7 +43,7 @@ function createStepButton(label, title) {
 
   wrapper.className = 'button-wrapper pagination-step';
   button.type = 'button';
-  button.className = 'button accent text sm';
+  button.className = 'button primary text sm';
   button.title = title;
   button.textContent = label;
   wrapper.append(button);
@@ -120,7 +120,7 @@ export function createPagination({ pageSize = 12, onChange } = {}) {
 
         wrapper.className = 'button-wrapper pagination-page';
         pageButton.type = 'button';
-        pageButton.className = `button ${item === page ? 'accent contained' : 'secondary text'} sm`;
+        pageButton.className = `button ${item === page ? 'primary contained' : 'secondary text'} sm`;
         pageButton.title = `Page ${item}`;
         pageButton.textContent = String(item);
         wrapper.append(pageButton);

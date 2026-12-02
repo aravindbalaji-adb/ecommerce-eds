@@ -1,5 +1,8 @@
 import { addToCart, buyNow } from '../../scripts/cart-state.js';
 import { toAmount } from '../../scripts/product-utils.js';
+import { createProductDetailBreadcrumb } from '../../scripts/breadcrumb-trails.js';
+import { HEART_FILLED_ICON, HEART_ICON } from '../../scripts/svg.js';
+import { isFavorite, setFavorite } from '../../scripts/user-store.js';
 import showToast from '../../scripts/toast.js';
 
 function imageKey(image) {
@@ -268,6 +271,52 @@ function decoratePurchaseActions(infoCell, product) {
   });
 }
 
+function getProductCategory(section) {
+  const authoredCategory = section.dataset.category?.trim();
+  if (authoredCategory) return authoredCategory;
+
+  const segments = window.location.pathname.split('/').filter(Boolean);
+  return segments[0] === 'products' && segments.length > 2 ? segments[1] : '';
+}
+
+function createWishlistButton(product, section) {
+  const button = document.createElement('button');
+  const icon = document.createElement('img');
+  const title = product.name || 'product';
+  const slug = window.location.pathname.split('/').filter(Boolean).pop() || product.id;
+  let isActive = isFavorite(product.id);
+
+  button.type = 'button';
+  button.className = 'product-detail-wishlist';
+  button.setAttribute('aria-pressed', String(isActive));
+  icon.alt = '';
+  icon.setAttribute('aria-hidden', 'true');
+  button.append(icon);
+
+  const update = () => {
+    button.setAttribute('aria-pressed', String(isActive));
+    button.setAttribute(
+      'aria-label',
+      isActive ? `Remove ${title} from wishlist` : `Add ${title} to wishlist`,
+    );
+    icon.src = isActive ? HEART_FILLED_ICON : HEART_ICON;
+  };
+
+  button.addEventListener('click', () => {
+    isActive = !isActive;
+    update();
+    setFavorite({
+      ...product,
+      title,
+      slug,
+      category: getProductCategory(section),
+    }, isActive);
+  });
+  update();
+
+  return button;
+}
+
 /**
  * Enhances an authored product section containing a Columns detail block and an
  * optional Columns block with the `image-gallery` style.
@@ -316,7 +365,15 @@ export default function decorate(section) {
     mediaCell.append(galleryWrapper);
   }
 
-  decoratePurchaseActions(infoCell, getProduct(section, detailBlock, infoCell, mediaCell));
+  const product = getProduct(section, detailBlock, infoCell, mediaCell);
+  decoratePurchaseActions(infoCell, product);
+  mediaCell.append(createWishlistButton(product, section));
+  if (!section.querySelector('.breadcrumbs')) {
+    section.prepend(createProductDetailBreadcrumb(
+      { title: product.name },
+      getProductCategory(section),
+    ));
+  }
 
   const tableWrapper = section.querySelector('.table-wrapper');
   tableWrapper?.classList.add('product-detail-specifications');
